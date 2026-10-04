@@ -1,0 +1,129 @@
+import { browser } from 'wxt/browser';
+import { cropRect, SHOT_HEIGHT, SHOT_WIDTH } from '@/lib/model/screenshots';
+import { blobToDataUrl, dataUrlToBlob } from './data-url';
+import type { Capturer } from './run';
+
+const WINDOW_WIDTH = 1280;
+const WINDOW_HEIGHT = 880;
+const SETTLE_MS = 1500;
+const LOAD_TIMEOUT_MS = 20_000;
+const SCROLLBAR_CSS_PX = 16;
+const WEBP_QUALITY = 0.8;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export class CaptureWindow implements Capturer {
+  private windowId: number | null = null;
+  private preloaded: { url: string; tabId: number } | null = null;
+  private onClosed: (() => void) | null = null;
+
+  private readonly handleRemoved = (windowId: number) => {
+    if (windowId !== this.windowId) return;
+    this.windowId = null;
+    this.preloaded = null;
+    this.onClosed?.();
+  };
+
+  async open(onClosed: () => void): Promise<void> {
+    this.onClosed = onClosed;
+    // Chrome refuses a size on a window created minimized, so create it at full size, then minimize it.
+    const win = await browser.windows.create({
+      url: 'about:blank',
+      focused: false,
+      left: 0,
+      top: 0,
+      width: WINDOW_WIDTH,
+      height: WINDOW_HEIGHT,
+    });
+    if (win?.id === undefined) throw new Error('Could not open the capture window');
+    this.windowId = win.id;
+    browser.windows.onRemoved.addListener(this.handleRemoved);
+    await browser.windows.update(win.id, { state: 'minimized' });
+  }
+
+  async capture(url: string, next: string | undefined): Promise<string | null> {
+    const windowId = this.windowId;
+    if (windowId === null) return null;
+    let tabId: number | undefined;
+    try {
+      tabId = await this.takeTab(windowId, url);
+      if (next) this.preloaded = { url: next, tabId: await this.openTab(windowId, next, false) };
+      await waitForLoad(tabId);
+      await browser.tabs.update(tabId, { active: true });
+      await sleep(SETTLE_MS);
+      if (await showsErrorPage(tabId)) return null;
+      const tab = await browser.tabs.get(tabId);
+      const png = await browser.tabs.captureVisibleTab(windowId, { format: 'png' });
+      return await shrink(png, tab.width ?? WINDOW_WIDTH);
+    } catch {
+      return null;
+    } finally {
+      if (tabId !== undefined) await browser.tabs.remove(tabId).catch(() => {});
+    }
+  }
+
+  async close(): Promise<void> {
+    const windowId = this.windowId;
+    browser.windows.onRemoved.removeListener(this.handleRemoved);
+    this.windowId = null;
+    this.preloaded = null;
+    this.onClosed = null;
+    if (windowId !== null) await browser.windows.remove(windowId).catch(() => {});
+  }
+
+  private async takeTab(windowId: number, url: string): Promise<number> {
+    const preloaded = this.preloaded;
+    this.preloaded = null;
+    if (preloaded?.url === url) return preloaded.tabId;
+    if (preloaded) await browser.tabs.remove(preloaded.tabId).catch(() => {});
+    return this.openTab(windowId, url, true);
+  }
+
+  private async openTab(windowId: number, url: string, active: boolean): Promise<number> {
+    const tab = await browser.tabs.create({ windowId, url, active });
+    if (tab.id === undefined) throw new Error('The tab has no id');
+    await browser.tabs.update(tab.id, { muted: true });
+    return tab.id;
+  }
+}
+
+function waitForLoad(tabId: number): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      browser.tabs.onUpdated.removeListener(listener);
+      resolve();
+    };
+    const listener = (id: number, info: { status?: string }) => {
+      if (id === tabId && info.status === 'complete') done();
+    };
+    const timer = setTimeout(done, LOAD_TIMEOUT_MS);
+    browser.tabs.onUpdated.addListener(listener);
+    browser.tabs.get(tabId).then((tab) => {
+      if (tab.status === 'complete' && tab.url !== 'about:blank') done();
+    }, done);
+  });
+}
+
+/** Chrome's "site can't be reached" page and pages extensions may not touch refuse scripts. */
+async function showsErrorPage(tabId: number): Promise<boolean> {
+  try {
+    await browser.scripting.executeScript({ target: { tabId }, func: () => true });
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+async function shrink(png: string, cssWidth: number): Promise<string> {
+  const bitmap = await createImageBitmap(dataUrlToBlob(png));
+  const scrollbar = Math.round(SCROLLBAR_CSS_PX * (bitmap.width / cssWidth));
+  const { sx, sy, sw, sh } = cropRect(bitmap.width, bitmap.height, scrollbar);
+  const canvas = new OffscreenCanvas(SHOT_WIDTH, SHOT_HEIGHT);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No 2D canvas');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, SHOT_WIDTH, SHOT_HEIGHT);
+  bitmap.close();
+  return blobToDataUrl(await canvas.convertToBlob({ type: 'image/webp', quality: WEBP_QUALITY }));
+}

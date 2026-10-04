@@ -1,0 +1,63 @@
+{
+  "format": "tabula",
+  "version": 1,
+  "exportedAt": "2026-09-26T12:00:00.000Z",
+  "groups": [
+    {
+      "id": "g-main",
+      "name": "Main",
+      "tiles": [
+        { "id": "t-fast", "url": "http://fast.com", "title": "Internet Speed Test | Fast.com" },
+        { "id": "t-youtube", "url": "http://youtube.com", "title": "" },
+        { "id": "t-gmail", "url": "http://gmail.com", "title": "Gmail" },
+        { "id": "t-github", "url": "https://github.com", "title": "GitHub" },
+        { "id": "t-claude", "url": "https://claude.ai/", "title": "Claude" },
+        {
+          "id": "t-overleaf",
+          "url": "https://overleaf.com",
+          "title": "Your projects - Overleaf, Online LaTeX Editor"
+        }
+      ]
+    },
+    {
+      "id": "g-yandex",
+      "name": "Yandex",
+      "tiles": [
+        {
+          "id": "t-maps",
+          "url": "https://yandex.com/maps",
+          "title": "Yandex Maps: search for places, transport, and routes — and a much longer description that goes on and on to test truncation of very long titles"
+        },
+        { "id": "t-music", "url": "https://music.yandex.com/", "title": "Yandex Music" },
+        { "id": "t-disk", "url": "https://disk.yandex.ru/client/disk", "title": "Yandex Disk" },
+        {
+          "id": "t-practicum",
+          "url": "http://practicum.yandex.ru",
+          "title": "Онлайн-курсы Яндекс Практикум"
+        }
+      ]
+    },
+    {
+      "id": "g-google",
+      "name": "Google",
+      "tiles": [
+        { "id": "t-drive", "url": "http://drive.google.com", "title": "Google Drive" },
+        { "id": "t-docs", "url": "https://docs.google.com/", "title": "Google Docs" },
+        {
+          "id": "t-translate",
+          "url": "https://translate.google.com/?sl=en&tl=ru",
+          "title": "Google Translate"
+        }
+      ]
+    },
+    {
+      "id": "g-social",
+      "name": "Social",
+      "tiles": [
+        { "id": "t-linkedin", "url": "https://linkedin.com/", "title": "LinkedIn" },
+        { "id": "t-reddit", "url": "https://www.reddit.com/", "title": "Reddit" },
+        { "id": "t-medium", "url": "https://medium.com", "title": "Medium" }
+      ]
+    }
+  ]
+}

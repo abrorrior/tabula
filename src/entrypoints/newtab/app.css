@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: oklch(0.975 0.005 255);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.006 255);
+  --border: oklch(0.91 0.006 255);
+  --fg: oklch(0.24 0.015 255);
+  --muted: oklch(0.52 0.015 255);
+  --accent: oklch(0.56 0.16 255);
+  --danger: oklch(0.58 0.2 25);
+  --ph-l: 0.82;
+  --ph-c: 0.08;
+  --ph-fg: oklch(0.32 0.03 255);
+  --pill: oklch(0.24 0.015 255 / 0.05);
+  --pill-ring: oklch(0.24 0.015 255 / 0.09);
+  --pill-active: oklch(1 0 0);
+  --room: oklch(0.955 0.01 265);
+  --wall-reflect: 0.2;
+  --glow-l: 0.6;
+  --glow-c: 0.15;
+  --glow-a: 0.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: oklch(0.16 0.008 255);
+    --surface: oklch(0.21 0.01 255);
+    --surface-2: oklch(0.26 0.012 255);
+    --border: oklch(0.3 0.012 255);
+    --fg: oklch(0.95 0.005 255);
+    --muted: oklch(0.7 0.012 255);
+    --accent: oklch(0.74 0.13 255);
+    --danger: oklch(0.72 0.16 25);
+    --ph-l: 0.42;
+    --ph-c: 0.07;
+    --ph-fg: oklch(0.96 0.01 255);
+    --pill: oklch(1 0 0 / 0.05);
+    --pill-ring: oklch(1 0 0 / 0.09);
+    --pill-active: oklch(1 0 0 / 0.13);
+    --room: oklch(0.17 0.035 268);
+    --wall-reflect: 0.28;
+    --glow-l: 0.62;
+    --glow-c: 0.17;
+    --glow-a: 0.85;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: oklch(0.16 0.008 255);
+  --surface: oklch(0.21 0.01 255);
+  --surface-2: oklch(0.26 0.012 255);
+  --border: oklch(0.3 0.012 255);
+  --fg: oklch(0.95 0.005 255);
+  --muted: oklch(0.7 0.012 255);
+  --accent: oklch(0.74 0.13 255);
+  --danger: oklch(0.72 0.16 25);
+  --ph-l: 0.42;
+  --ph-c: 0.07;
+  --ph-fg: oklch(0.96 0.01 255);
+  --pill: oklch(1 0 0 / 0.05);
+  --pill-ring: oklch(1 0 0 / 0.09);
+  --pill-active: oklch(1 0 0 / 0.13);
+  --room: oklch(0.17 0.035 268);
+  --wall-reflect: 0.28;
+  --glow-l: 0.62;
+  --glow-c: 0.17;
+  --glow-a: 0.85;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-pill: var(--pill);
+  --color-pill-ring: var(--pill-ring);
+  --color-pill-active: var(--pill-active);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  @apply bg-bg font-sans text-fg antialiased;
+}
+
+/* Panorama's room behind the wall; unlayered like the rule above, which it overrides. */
+:root[data-tile-style="panorama"] body {
+  background-color: var(--room);
+}
+
+/* On the wall, hover only lights a tile: unlayered, so it overrides Tile's hover nudge utility. */
+.wall-item a {
+  translate: none;
+}
+
+/* A one-line bar fades out at an edge only while something hides past it: scroll-driven
+   animations bring each fade in over the first and last 1.5rem of scrolling. A bar that cannot
+   scroll has no active timeline, so both fades stay at 0. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fade-start {
+  from {
+    --fade-start: 0px;
+  }
+  to {
+    --fade-start: 1.5rem;
+  }
+}
+
+@keyframes fade-end {
+  from {
+    --fade-end: 1.5rem;
+  }
+  to {
+    --fade-end: 0px;
+  }
+}
+
+.edge-fade {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+  /* Longhands: the build expands the shorthand with a 0s duration, which a scroll timeline
+     honours as "no animation". */
+  animation-name: fade-start, fade-end;
+  animation-duration: auto;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: scroll(self inline);
+  animation-range:
+    0 1.5rem,
+    calc(100% - 1.5rem) 100%;
+}
+
+@layer components {
+  .menu {
+    position: fixed;
+    inset: auto;
+    margin: 0.25rem 0 0;
+    @apply min-w-40 rounded-xl border border-border bg-surface p-1 text-fg shadow-lg;
+  }
+
+  .round-button {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-pill text-muted ring-1 ring-pill-ring backdrop-blur-lg transition hover:bg-pill-active hover:text-fg;
+  }
+
+  .menu-item {
+    @apply block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2 disabled:opacity-40 disabled:hover:bg-transparent;
+  }
+
+  .sheet {
+    @apply m-auto w-full max-w-md rounded-2xl border border-border bg-surface p-6 text-fg shadow-2xl backdrop:bg-black/40;
+  }
+
+  .field {
+    @apply mt-1 block w-full rounded-lg border border-border bg-bg px-3 py-2 text-fg outline-none focus:border-accent;
+  }
+
+  .btn {
+    @apply rounded-lg px-4 py-2 text-sm font-medium hover:bg-surface-2;
+  }
+
+  .btn-primary {
+    @apply rounded-lg bg-accent px-4 py-2 text-sm font-medium text-bg hover:opacity-90;
+  }
+
+  :root[data-per-row="1"] {
+    --per-row: 1;
+  }
+  :root[data-per-row="2"] {
+    --per-row: 2;
+  }
+  :root[data-per-row="4"] {
+    --per-row: 4;
+  }
+  :root[data-per-row="5"] {
+    --per-row: 5;
+  }
+  :root[data-per-row="6"] {
+    --per-row: 6;
+  }
+  :root[data-per-row="7"] {
+    --per-row: 7;
+  }
+  :root[data-width="normal"] {
+    --page-max: 80rem;
+  }
+  :root[data-width="full"] {
+    --page-max: none;
+  }
+
+  .page {
+    margin-inline: auto;
+    padding-inline: 2rem;
+    max-width: var(--page-max, 100rem);
+  }
+
+  /* Up to --per-row equal tiles; never narrower than 12rem, so narrow windows drop columns.
+     The 1px keeps rounding from losing a column. */
+  .tile-grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(
+          max(12rem, calc((100% - (var(--per-row, 3) - 1) * 1.5rem) / var(--per-row, 3) - 1px)),
+          1fr
+        )
+      );
+  }
+
+  /* Live tile drag (TileGrid), calm Classic look: the held tile rises slightly with a soft
+     shadow and follows the pointer without lag; on release it glides and settles. */
+  /* The "+" boxes that fill the rest of the last row (PanoramaWall.svelte). */
+  .add-box > button {
+    @apply grid aspect-[16/10] w-full place-items-center rounded-xl border-2 border-dashed border-border bg-pill text-muted backdrop-blur-lg transition hover:border-accent hover:text-accent;
+  }
+  .live-tile {
+    transition:
+      translate 200ms ease-out,
+      scale 200ms ease-out;
+  }
+  .live-tile.is-lifted {
+    position: relative;
+    z-index: 10;
+    scale: 1.03;
+    transition: scale 150ms ease-out;
+  }
+  .live-tile.is-lifted .tile-picture {
+    @apply shadow-2xl;
+  }
+  .live-tile.is-lifted button {
+    visibility: hidden;
+  }
+  /* Group tabs (GroupTabs.svelte): lifted while dragged, then a short spring into the slot. */
+  .live-tab {
+    transition:
+      translate 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      scale 150ms ease-out;
+  }
+  .live-tab.is-lifted {
+    position: relative;
+    z-index: 10;
+    scale: 1.08;
+    transition: scale 150ms ease-out;
+  }
+  :root[data-dragging] {
+    user-select: none;
+  }
+  :root[data-dragging],
+  :root[data-dragging] * {
+    cursor: grabbing;
+  }
+
+  /* Panorama wall (PanoramaWall.svelte). Every item's box sits at the middle of its row and its
+     inline transform puts it on the arc (arc.ts); the wall's inline `perspective` shows the
+     whole wall from one eye that follows the scrolling. The glow is its own element because Tile's
+     Tailwind ring and shadow utilities own the picture's box-shadow. */
+  .panorama-wall {
+    position: relative;
+    --spring: cubic-bezier(0.3, 1.25, 0.5, 1);
+  }
+  /* The wall is laid out from a measured width and its height follows that width, so a
+     scrollbar appearing would narrow it, shorten the page, remove the scrollbar again, and so on
+     inside one ResizeObserver round ("ResizeObserver loop" error). The scrollbar's place stays
+     reserved instead. */
+  :root[data-tile-style="panorama"] {
+    scrollbar-gutter: stable;
+  }
+  .wall-item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transition:
+      translate 600ms var(--spring),
+      transform 600ms var(--spring);
+  }
+  .panorama-wall:not([data-ready]) > .wall-item {
+    transition: none;
+  }
+  /* With reduced motion the other tiles jump to their new slots instead of springing there. */
+  @media (prefers-reduced-motion: reduce) {
+    .wall-item:not(.is-lifted) {
+      transition: none;
+    }
+  }
+  .wall-item:hover,
+  .wall-item:has(:focus-visible) {
+    z-index: 2;
+  }
+  .wall-glow {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    aspect-ratio: 16 / 10;
+    border-radius: 0.75rem;
+    box-shadow: 0 26px 60px -12px oklch(var(--glow-l) var(--glow-c) var(--hue) / var(--glow-a));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 300ms ease-out;
+  }
+  .wall-item:hover > .wall-glow,
+  .wall-item:has(:focus-visible) > .wall-glow {
+    opacity: 1;
+  }
+
+  .wall-item.is-last-row .tile-picture {
+    -webkit-box-reflect: below var(--reflect-gap)
+      linear-gradient(transparent 55%, oklch(1 0 0 / var(--wall-reflect)));
+  }
+
+  /* Panorama drag, fancy look: the held tile trails the pointer by a 50 ms smoothing, glows,
+     and the others step back slightly while it is held. */
+  .wall-item.is-lifted {
+    z-index: 10;
+    transition: transform 50ms linear;
+  }
+  .wall-item.is-lifted > .wall-glow {
+    opacity: 1;
+  }
+  .wall-item.is-lifted button {
+    visibility: hidden;
+  }
+  :root[data-dragging] .wall-item {
+    --lift: calc(var(--perspective) / -40);
+  }
+  :root[data-dragging] .wall-item:not(.is-lifted) > .wall-glow {
+    opacity: 0;
+  }
+
+  .tile-label {
+    @apply absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-black/70 px-2.5 py-0.5 text-xs text-white transition-opacity duration-150;
+  }
+  :root[data-titles="below"] .tile-label {
+    @apply static block max-w-none rounded-none bg-transparent px-1 pt-2 pb-0 text-sm text-fg;
+  }
+  :root[data-titles="hover"] .tile-label {
+    opacity: 0;
+  }
+  :root[data-titles="hover"] .tile:hover .tile-label,
+  :root[data-titles="hover"] .tile:focus-within .tile-label {
+    opacity: 1;
+  }
+
+  .segmented {
+    @apply flex rounded-lg bg-surface-2 p-0.5;
+  }
+  .segmented label {
+    @apply flex-1 cursor-pointer;
+  }
+  .segmented input {
+    @apply sr-only;
+  }
+  .segmented span {
+    @apply block rounded-md px-2 py-1 text-center text-sm text-muted;
+  }
+  .segmented input:checked + span {
+    @apply bg-surface text-fg shadow-sm;
+  }
+  .segmented input:focus-visible + span {
+    @apply outline-2 outline-accent;
+  }
+  .segmented label:has(input:disabled) {
+    @apply cursor-not-allowed;
+  }
+  .segmented input:disabled + span {
+    @apply opacity-40;
+  }
+}
