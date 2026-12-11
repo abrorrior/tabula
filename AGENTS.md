@@ -39,7 +39,7 @@ Before working on a topic, read the matching files in `docs/`. Record new findin
 ## Rules
 
 - No network requests by the extension, except opening the owner's own tile addresses in the capture window after the owner starts a screenshot run.
-- Agents run `bun run install:local` only when the owner asks for it in chat (it overwrites the owner's test copy in `~/apps/tabula`, loaded unpacked in Chrome); otherwise `.output/` is for development only.
+- After pushing a user-facing change, agents run `bun run install:local` (it overwrites the owner's test copy in `~/apps/tabula`, loaded unpacked in Chrome) and tell the owner to reload Tabula in `chrome://extensions`.
 - Permissions stay `storage`, `unlimitedStorage`, and optional `scripting` + `<all_urls>` (asked for on first screenshot use); adding one needs the owner's approval. `bun run test:e2e` builds with `TABULA_E2E=1`, which grants the optional ones up front.
 - In `src/`, use `browser` from `wxt/browser`, never the `chrome` global.
 - Changing the export format: bump `CURRENT_VERSION` in `src/lib/model/types.ts`, add a step in `src/lib/model/migrate.ts`, and add a test that an old-version file still imports.
