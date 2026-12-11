@@ -47,7 +47,7 @@ Before working on a topic, read the matching files in `docs/`. Record new findin
 - Commits follow `.claude/rules/git.md`.
 - Fix warnings at the cause instead of suppressing them.
 - Never copy code from other extensions.
-- Each release gets a user-facing entry at the top of `CHANGELOG.md`.
+- Each user-facing change gets an entry under `## [Unreleased]` at the top of `CHANGELOG.md` when it lands; a release renames that section to its version and date.
 - TypeScript stays on 6.x until `svelte-check` supports 7.x.
 
 ## Working with the owner

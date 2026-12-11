@@ -2,6 +2,12 @@
 
 All notable changes to Tabula are listed here. Versions follow [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixes
+
+- **Screenshots no longer get stuck** — a site that does not answer, for example one that needs a network you are not on, now counts as failed after about 20 seconds and the run goes on; **Stop** ends a run right away
+
 ## [0.1.0] - 2026-10-04
 
 First public release.
