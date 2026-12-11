@@ -1,15 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import type { RunState, Screenshot } from '@/lib/model/screenshots';
+import type { RunState, Screenshot, ShotFailure } from '@/lib/model/screenshots';
 import {
   clearStaleRun,
+  loadFailureIds,
+  loadFailures,
   loadRun,
   loadScreenshotIndex,
   loadScreenshots,
+  onFailuresChanged,
   onRunChanged,
   onScreenshotsChanged,
   removeScreenshots,
+  saveFailure,
   saveRun,
   saveScreenshot,
 } from '@/lib/storage/screenshots';
@@ -84,6 +88,38 @@ describe('screenshots', () => {
     const stop = onScreenshotsChanged(listener);
     await browser.storage.local.set({ data: {} });
     expect(listener).not.toHaveBeenCalled();
+    stop();
+  });
+});
+
+describe('failures', () => {
+  const failure: ShotFailure = { url: 'https://a.com', reason: 'no-answer', at: 5 };
+
+  it('saves a failure under every given tile id and reads them back', async () => {
+    await saveFailure(['t1', 't2'], failure);
+    expect(await loadFailures(['t1', 't3'])).toEqual(new Map([['t1', failure]]));
+    expect((await loadFailureIds()).sort()).toEqual(['t1', 't2']);
+  });
+
+  it('forgets the failure once a screenshot of the tile is saved', async () => {
+    await saveFailure(['t1'], failure);
+    await saveScreenshot(['t1'], shot);
+    expect(await loadFailures(['t1'])).toEqual(new Map());
+  });
+
+  it('removes failures together with shots', async () => {
+    await saveFailure(['t1'], failure);
+    await removeScreenshots(['t1']);
+    expect(await loadFailureIds()).toEqual([]);
+  });
+
+  it('reports saved and cleared failures', async () => {
+    const listener = vi.fn();
+    const stop = onFailuresChanged(listener);
+    await saveFailure(['t1'], failure);
+    expect(listener).toHaveBeenLastCalledWith(new Map([['t1', failure]]));
+    await saveScreenshot(['t1'], shot);
+    expect(listener).toHaveBeenLastCalledWith(new Map([['t1', null]]));
     stop();
   });
 });

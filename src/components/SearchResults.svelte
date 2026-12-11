@@ -14,9 +14,11 @@ interface Props {
   onRetake: (tileId: string) => void;
   onDelete: (tileId: string) => void;
   imageFor: (tile: Tile) => string | null;
+  problemFor: (tile: Tile) => string | null;
 }
 
-let { hits, query, tileStyle, perRow, onEdit, onRetake, onDelete, imageFor }: Props = $props();
+let { hits, query, tileStyle, perRow, onEdit, onRetake, onDelete, imageFor, problemFor }: Props =
+  $props();
 
 const groupNames = $derived(new Map(hits.map((hit) => [hit.tile.id, hit.groupName])));
 </script>
@@ -28,6 +30,7 @@ const groupNames = $derived(new Map(hits.map((hit) => [hit.tile.id, hit.groupNam
     tiles={hits.map((hit) => hit.tile)}
     {perRow}
     {imageFor}
+    {problemFor}
     {onEdit}
     {onRetake}
     {onDelete}
@@ -40,6 +43,7 @@ const groupNames = $derived(new Map(hits.map((hit) => [hit.tile.id, hit.groupNam
         <TileView
           tile={hit.tile}
           image={imageFor(hit.tile)}
+          problem={problemFor(hit.tile)}
           onEdit={() => onEdit(hit.tile.id)}
           onRetake={() => onRetake(hit.tile.id)}
           onDelete={() => onDelete(hit.tile.id)}

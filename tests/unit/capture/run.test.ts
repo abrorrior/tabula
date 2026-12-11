@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { CAPTURE_LIMIT_MS, CaptureRunner, type Capturer, type RunDeps } from '@/lib/capture/run';
-import { type RunState, type Screenshot, SHOT_WIDTH } from '@/lib/model/screenshots';
+import {
+  type RunState,
+  type Screenshot,
+  SHOT_WIDTH,
+  type ShotFailure,
+} from '@/lib/model/screenshots';
 import type { TabulaDocument } from '@/lib/model/types';
 
 const doc: TabulaDocument = {
@@ -22,6 +27,7 @@ const doc: TabulaDocument = {
 interface Setup {
   urls?: Map<string, string>;
   fail?: string[];
+  storedFailures?: string[];
   gated?: boolean;
   hang?: string[];
   openFails?: boolean;
@@ -31,6 +37,7 @@ interface Setup {
 function setup(options: Setup = {}) {
   const calls: Array<[string, string | undefined]> = [];
   const saved = new Map<string, Screenshot>();
+  const failures = new Map<string, ShotFailure>();
   const removed: string[] = [];
   const runs: RunState[] = [];
   const events: string[] = [];
@@ -49,7 +56,9 @@ function setup(options: Setup = {}) {
       calls.push([url, next]);
       if (options.hang?.includes(url)) await new Promise(() => {});
       if (options.gated) await new Promise<void>((resolve) => gates.push(resolve));
-      return options.fail?.includes(url) ? null : `data:image/webp;base64,${url}`;
+      return options.fail?.includes(url)
+        ? { failed: 'error-page' }
+        : { image: `data:image/webp;base64,${url}` };
     },
     async close() {
       events.push('close');
@@ -65,6 +74,10 @@ function setup(options: Setup = {}) {
     saveScreenshot: async (ids, shot) => {
       for (const id of ids) saved.set(id, shot);
     },
+    saveFailure: async (ids, failure) => {
+      for (const id of ids) failures.set(id, failure);
+    },
+    loadFailureIds: async () => options.storedFailures ?? [],
     removeScreenshots: async (ids) => {
       removed.push(...ids);
     },
@@ -92,6 +105,7 @@ function setup(options: Setup = {}) {
     runner: new CaptureRunner(deps),
     calls,
     saved,
+    failures,
     removed,
     runs,
     events,
@@ -169,6 +183,26 @@ describe('CaptureRunner.addMissing', () => {
     expect(t.events).toEqual([]);
   });
 
+  it('records why an address failed, for every tile that shows it', async () => {
+    const t = setup({ fail: ['https://a.com'] });
+    await t.runner.addMissing();
+    await t.runner.whenIdle();
+    const failure = { url: 'https://a.com', reason: 'error-page', at: 1000 };
+    expect(t.failures).toEqual(
+      new Map([
+        ['t1', failure],
+        ['t3', failure],
+      ]),
+    );
+  });
+
+  it('removes failures of tiles that no longer exist', async () => {
+    const t = setup({ storedFailures: ['t1', 'gone'] });
+    await t.runner.addMissing();
+    await t.runner.whenIdle();
+    expect(t.removed).toEqual(['gone']);
+  });
+
   it('counts a failed address and saves nothing for it', async () => {
     const t = setup({ fail: ['https://b.com'] });
     await t.runner.addMissing();
@@ -195,6 +229,7 @@ describe('CaptureRunner.addMissing', () => {
     await t.release();
     expect(t.calls).toHaveLength(1);
     expect(t.saved.size).toBe(0);
+    expect(t.failures.size).toBe(0);
     expect(t.events).toEqual(['open', 'close']);
     expect(t.runs.at(-1)).toMatchObject({ status: 'stopped', done: 0, added: 0 });
   });
@@ -207,6 +242,7 @@ describe('CaptureRunner.addMissing', () => {
     expect(t.waits[0]).toBe(CAPTURE_LIMIT_MS);
     expect(t.calls.map(([url]) => url)).toEqual(['https://a.com', 'https://b.com']);
     expect([...t.saved.keys()]).toEqual(['t2']);
+    expect(t.failures.get('t1')?.reason).toBe('too-slow');
     expect(t.runs.at(-1)).toMatchObject({ status: 'finished', done: 3, added: 1, failed: 1 });
   });
 

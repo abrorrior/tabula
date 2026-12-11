@@ -18,6 +18,7 @@ A tile looks best with a picture of its site. Taking one means opening the page,
   - It captures the visible tab and crops it to 800 × 500 WebP.
   - The next address preloads in a background tab while the current one is captured.
 - Progress is saved in `chrome.storage.session` (`shots-run`), so every open New Tab page shows it, with a **Stop** button. Closing the capture window also stops the run. A run left "running" when the background restarts is marked stopped.
+- A failed capture is stored per tile (`shot-failed:<tileId>`) with its reason and date: the site didn't answer, an error page, no picture, or too slow. The tile shows a **!** with that text until a screenshot succeeds or the address changes, and the background script logs each failure to its console. Added 2026-12-11.
 - A shot belongs to the address it was taken of: editing a tile's address brings back the letter until a new shot is taken.
 
 ## Consequences

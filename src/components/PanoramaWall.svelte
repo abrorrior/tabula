@@ -21,6 +21,7 @@ interface Props {
   /** The open group's id, or a fixed key for search: a change redraws the wall at once. */
   switchKey: string;
   imageFor: (tile: Tile) => string | null;
+  problemFor: (tile: Tile) => string | null;
   onEdit: (tileId: string) => void;
   onRetake: (tileId: string) => void;
   onDelete: (tileId: string) => void;
@@ -38,6 +39,7 @@ let {
   perRow,
   switchKey,
   imageFor,
+  problemFor,
   onEdit,
   onRetake,
   onDelete,
@@ -245,6 +247,7 @@ $effect(() => () => drag.cancel());
       <TileView
         {tile}
         image={imageFor(tile)}
+        problem={problemFor(tile)}
         onEdit={() => onEdit(tile.id)}
         onRetake={() => onRetake(tile.id)}
         onDelete={() => onDelete(tile.id)}

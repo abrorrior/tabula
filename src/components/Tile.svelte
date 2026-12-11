@@ -7,12 +7,15 @@ import { focusNeighbour } from '@/lib/ui/focus';
 let {
   tile,
   image,
+  problem,
   onEdit,
   onRetake,
   onDelete,
 }: {
   tile: Tile;
   image: string | null;
+  /** Why the last screenshot attempt failed, shown while the tile has no picture. */
+  problem: string | null;
   onEdit: () => void;
   onRetake: () => void;
   onDelete: () => void;
@@ -65,6 +68,16 @@ function remove(event: MouseEvent): void {
     </div>
     <div data-testid="tile-title" class="tile-label">{title}</div>
   </a>
+  {#if problem && !image}
+    <span
+      data-testid="tile-problem"
+      role="img"
+      aria-label={problem}
+      title={problem}
+      class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-surface/90 text-xs font-bold text-danger shadow"
+      >!</span
+    >
+  {/if}
   <button
     type="button"
     aria-label="Delete {title}"

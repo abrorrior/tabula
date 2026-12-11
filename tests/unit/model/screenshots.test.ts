@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   cropRect,
+  currentFailure,
   currentImage,
+  failureText,
   isRunState,
   isScreenshot,
+  isShotFailure,
   missingTargets,
   orphanIds,
   progressLabel,
@@ -116,6 +119,33 @@ describe('currentImage', () => {
   });
 });
 
+describe('currentFailure', () => {
+  const tile = { id: 't1', url: 'https://a.com', title: 'A' };
+  const failure = { url: 'https://a.com', reason: 'no-answer', at: 1 } as const;
+
+  it('returns the failure while the tile keeps that address', () => {
+    expect(currentFailure(tile, failure)).toBe(failure);
+  });
+
+  it('returns null when the address changed or nothing failed', () => {
+    expect(currentFailure(tile, { ...failure, url: 'https://z.com' })).toBeNull();
+    expect(currentFailure(tile, undefined)).toBeNull();
+  });
+});
+
+describe('failureText', () => {
+  const at = Date.UTC(2026, 11, 11, 12);
+
+  it('says why and when, for each reason', () => {
+    const text = (reason: 'no-answer' | 'error-page' | 'no-picture' | 'too-slow') =>
+      failureText({ url: 'https://a.com', reason, at });
+    expect(text('no-answer')).toBe("No screenshot (11 Dec): the site didn't answer.");
+    expect(text('error-page')).toBe('No screenshot (11 Dec): Chrome showed an error page.');
+    expect(text('no-picture')).toBe("No screenshot (11 Dec): Chrome couldn't take the picture.");
+    expect(text('too-slow')).toBe('No screenshot (11 Dec): the page took too long.');
+  });
+});
+
 describe('cropRect', () => {
   it('cuts a 16:10 area from the left of a wide page, leaving out the scrollbar', () => {
     expect(cropRect(1280, 720, 16)).toEqual({ sx: 0, sy: 0, sw: 1152, sh: 720 });
@@ -169,6 +199,12 @@ describe('runSummary', () => {
 });
 
 describe('validators', () => {
+  it('accepts a stored failure and rejects damaged ones', () => {
+    expect(isShotFailure({ url: 'https://a.com', reason: 'too-slow', at: 1 })).toBe(true);
+    expect(isShotFailure({ url: 'https://a.com', reason: 'bored', at: 1 })).toBe(false);
+    expect(isShotFailure({ url: 'https://a.com', reason: 'too-slow' })).toBe(false);
+  });
+
   it('accepts a stored screenshot and rejects anything else', () => {
     expect(
       isScreenshot({ url: 'https://a.com', capturedAt: 1, image: 'data:image/webp;base64,AA' }),

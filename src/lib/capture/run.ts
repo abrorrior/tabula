@@ -1,19 +1,21 @@
 import { displayTitle } from '@/lib/model/display';
 import { findTile } from '@/lib/model/operations';
 import {
+  type CaptureResult,
   type CaptureTarget,
   missingTargets,
   orphanIds,
   type RunState,
   type Screenshot,
   SHOT_WIDTH,
+  type ShotFailure,
   type ShotInfo,
 } from '@/lib/model/screenshots';
 import type { TabulaDocument } from '@/lib/model/types';
 
 export interface Capturer {
   open(onClosed: () => void): Promise<void>;
-  capture(url: string, next: string | undefined): Promise<string | null>;
+  capture(url: string, next: string | undefined): Promise<CaptureResult>;
   close(): Promise<void>;
 }
 
@@ -22,6 +24,8 @@ export interface RunDeps {
   loadDocument(): Promise<TabulaDocument | null>;
   loadScreenshotIndex(): Promise<Map<string, ShotInfo>>;
   saveScreenshot(tileIds: string[], shot: Screenshot): Promise<void>;
+  saveFailure(tileIds: string[], failure: ShotFailure): Promise<void>;
+  loadFailureIds(): Promise<string[]>;
   removeScreenshots(tileIds: string[]): Promise<void>;
   saveRun(run: RunState): Promise<void>;
   now(): number;
@@ -54,7 +58,8 @@ export class CaptureRunner {
       const doc = await this.deps.loadDocument();
       if (!doc) return this.idle('nothing');
       const shots = await this.deps.loadScreenshotIndex();
-      await this.deps.removeScreenshots(orphanIds(doc, shots.keys()));
+      const stored = [...shots.keys(), ...(await this.deps.loadFailureIds())];
+      await this.deps.removeScreenshots(orphanIds(doc, new Set(stored)));
       this.queue.push(...missingTargets(doc, shots));
     } catch {
       return this.idle('nothing');
@@ -148,14 +153,17 @@ export class CaptureRunner {
     }
   }
 
-  /** The capture's image, or null when it fails, runs out of time or the run is stopped. */
-  private async captureWithinLimit(url: string, next: string | undefined): Promise<string | null> {
+  /** The capture's result, or a failure when it runs out of time; null when the run is stopped. */
+  private async captureWithinLimit(
+    url: string,
+    next: string | undefined,
+  ): Promise<CaptureResult | null> {
     const stopped = new Promise<null>((resolve) => {
       this.interrupt = () => resolve(null);
     });
-    const late = async () => {
+    const late = async (): Promise<CaptureResult> => {
       await this.deps.wait(CAPTURE_LIMIT_MS);
-      return null;
+      return { failed: 'too-slow' };
     };
     try {
       return await Promise.race([this.deps.capturer.capture(url, next), late(), stopped]);
@@ -165,14 +173,21 @@ export class CaptureRunner {
   }
 
   private async captureTarget(target: CaptureTarget): Promise<void> {
-    const image = await this.captureWithinLimit(target.url, this.queue[0]?.url);
-    if (this.stopped) return;
-    if (image) {
+    const result = await this.captureWithinLimit(target.url, this.queue[0]?.url);
+    if (this.stopped || !result) return;
+    const image = 'image' in result ? result.image : null;
+    if ('image' in result) {
       await this.deps.saveScreenshot(target.tileIds, {
         url: target.url,
         capturedAt: this.deps.now(),
         width: SHOT_WIDTH,
-        image,
+        image: result.image,
+      });
+    } else {
+      await this.deps.saveFailure(target.tileIds, {
+        url: target.url,
+        reason: result.failed,
+        at: this.deps.now(),
       });
     }
     const run = this.run;

@@ -2,12 +2,15 @@ import { browser } from 'wxt/browser';
 import {
   isRunState,
   isScreenshot,
+  isShotFailure,
   type RunState,
   type Screenshot,
+  type ShotFailure,
   type ShotInfo,
 } from '@/lib/model/screenshots';
 
 const PREFIX = 'shot:';
+const FAIL_PREFIX = 'shot-failed:';
 export const RUN_KEY = 'shots-run';
 
 type Changes = Record<string, { oldValue?: unknown; newValue?: unknown }>;
@@ -40,10 +43,55 @@ export async function loadScreenshotIndex(): Promise<Map<string, ShotInfo>> {
 
 export async function saveScreenshot(tileIds: string[], shot: Screenshot): Promise<void> {
   await browser.storage.local.set(Object.fromEntries(tileIds.map((id) => [shotKey(id), shot])));
+  await browser.storage.local.remove(tileIds.map((id) => FAIL_PREFIX + id));
 }
 
+/** Removes both the shots and the recorded failures of these tiles. */
 export async function removeScreenshots(tileIds: string[]): Promise<void> {
-  if (tileIds.length > 0) await browser.storage.local.remove(tileIds.map(shotKey));
+  if (tileIds.length === 0) return;
+  await browser.storage.local.remove(tileIds.flatMap((id) => [shotKey(id), FAIL_PREFIX + id]));
+}
+
+export async function saveFailure(tileIds: string[], failure: ShotFailure): Promise<void> {
+  await browser.storage.local.set(
+    Object.fromEntries(tileIds.map((id) => [FAIL_PREFIX + id, failure])),
+  );
+}
+
+export async function loadFailures(tileIds: string[]): Promise<Map<string, ShotFailure>> {
+  const failures = new Map<string, ShotFailure>();
+  if (tileIds.length === 0) return failures;
+  const stored = await browser.storage.local.get(tileIds.map((id) => FAIL_PREFIX + id));
+  for (const id of tileIds) {
+    const value = stored[FAIL_PREFIX + id];
+    if (isShotFailure(value)) failures.set(id, value);
+  }
+  return failures;
+}
+
+export async function loadFailureIds(): Promise<string[]> {
+  const stored = await browser.storage.local.get(null);
+  return Object.keys(stored)
+    .filter((key) => key.startsWith(FAIL_PREFIX))
+    .map((key) => key.slice(FAIL_PREFIX.length));
+}
+
+export function onFailuresChanged(
+  listener: (changes: Map<string, ShotFailure | null>) => void,
+): () => void {
+  const handler = (changes: Changes, area: string) => {
+    if (area !== 'local') return;
+    const failures = new Map<string, ShotFailure | null>();
+    for (const [key, change] of Object.entries(changes)) {
+      if (!key.startsWith(FAIL_PREFIX)) continue;
+      const id = key.slice(FAIL_PREFIX.length);
+      if (isShotFailure(change.newValue)) failures.set(id, change.newValue);
+      else if (change.oldValue !== undefined) failures.set(id, null);
+    }
+    if (failures.size > 0) listener(failures);
+  };
+  browser.storage.onChanged.addListener(handler);
+  return () => browser.storage.onChanged.removeListener(handler);
 }
 
 export function onScreenshotsChanged(

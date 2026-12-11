@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { cropRect, SHOT_HEIGHT, SHOT_WIDTH } from '@/lib/model/screenshots';
+import { type CaptureResult, cropRect, SHOT_HEIGHT, SHOT_WIDTH } from '@/lib/model/screenshots';
 import { blobToDataUrl, dataUrlToBlob } from './data-url';
 import type { Capturer } from './run';
 
@@ -41,24 +41,24 @@ export class CaptureWindow implements Capturer {
     await browser.windows.update(win.id, { state: 'minimized' });
   }
 
-  async capture(url: string, next: string | undefined): Promise<string | null> {
+  async capture(url: string, next: string | undefined): Promise<CaptureResult> {
     const windowId = this.windowId;
-    if (windowId === null) return null;
+    if (windowId === null) return { failed: 'no-picture' };
     let tabId: number | undefined;
     try {
       tabId = await this.takeTab(windowId, url);
       if (next) this.preloaded = { url: next, tabId: await this.openTab(windowId, next, false) };
       await waitForLoad(tabId);
       // The site never answered, so Chrome has no page to show or check.
-      if ((await browser.tabs.get(tabId)).pendingUrl) return null;
+      if ((await browser.tabs.get(tabId)).pendingUrl) return { failed: 'no-answer' };
       await browser.tabs.update(tabId, { active: true });
       await sleep(SETTLE_MS);
-      if (await showsErrorPage(tabId)) return null;
+      if (await showsErrorPage(tabId)) return { failed: 'error-page' };
       const tab = await browser.tabs.get(tabId);
       const png = await browser.tabs.captureVisibleTab(windowId, { format: 'png' });
-      return await shrink(png, tab.width ?? WINDOW_WIDTH);
+      return { image: await shrink(png, tab.width ?? WINDOW_WIDTH) };
     } catch {
-      return null;
+      return { failed: 'no-picture' };
     } finally {
       if (tabId !== undefined) await browser.tabs.remove(tabId).catch(() => {});
     }

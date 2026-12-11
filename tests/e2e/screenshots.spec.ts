@@ -77,6 +77,7 @@ test('pages that never finish loading do not stall the run', async ({ newTab, si
   expect(await shotColor(newTab, 't1')).toBeNull();
   expect(isRed(await shotColor(newTab, 't2'))).toBe(true);
   expect(isRed(await shotColor(newTab, 't3'))).toBe(true);
+  await expect(newTab.getByTestId('tile-problem')).toHaveAttribute('title', /didn't answer/);
 });
 
 async function addMissing(page: Page): Promise<void> {

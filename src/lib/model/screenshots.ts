@@ -12,6 +12,24 @@ export interface Screenshot {
 
 export type ShotInfo = Pick<Screenshot, 'url' | 'width'>;
 
+export type FailReason = 'no-answer' | 'error-page' | 'no-picture' | 'too-slow';
+
+/** Why the last capture of an address gave no picture. */
+export interface ShotFailure {
+  url: string;
+  reason: FailReason;
+  at: number;
+}
+
+export type CaptureResult = { image: string } | { failed: FailReason };
+
+const REASONS: Record<FailReason, string> = {
+  'no-answer': "the site didn't answer",
+  'error-page': 'Chrome showed an error page',
+  'no-picture': "Chrome couldn't take the picture",
+  'too-slow': 'the page took too long',
+};
+
 export interface CaptureTarget {
   url: string;
   tileIds: string[];
@@ -63,6 +81,15 @@ export function currentImage(tile: Tile, shot: Screenshot | undefined): string |
   return shot?.url === tile.url ? shot.image : null;
 }
 
+export function currentFailure(tile: Tile, failure: ShotFailure | undefined): ShotFailure | null {
+  return failure?.url === tile.url ? failure : null;
+}
+
+export function failureText(failure: ShotFailure): string {
+  const day = new Date(failure.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return `No screenshot (${day}): ${REASONS[failure.reason]}.`;
+}
+
 export function cropRect(width: number, height: number, scrollbar: number): CropRect {
   const usable = Math.max(1, width - scrollbar);
   if (usable / height > RATIO) return { sx: 0, sy: 0, sw: Math.round(height * RATIO), sh: height };
@@ -104,5 +131,15 @@ export function isRunState(value: unknown): value is RunState {
     STATUSES.includes(value.status) &&
     ['total', 'done', 'added', 'failed'].every((key) => typeof value[key] === 'number') &&
     (value.title === null || typeof value.title === 'string')
+  );
+}
+
+export function isShotFailure(value: unknown): value is ShotFailure {
+  return (
+    isRecord(value) &&
+    typeof value.url === 'string' &&
+    typeof value.reason === 'string' &&
+    Object.hasOwn(REASONS, value.reason) &&
+    typeof value.at === 'number'
   );
 }

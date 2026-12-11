@@ -3,10 +3,13 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { type CaptureMessage, isCaptureMessage } from '@/lib/capture/messages';
 import { CaptureRunner } from '@/lib/capture/run';
 import { CaptureWindow } from '@/lib/capture/window';
+import { failureText } from '@/lib/model/screenshots';
 import {
   clearStaleRun,
+  loadFailureIds,
   loadScreenshotIndex,
   removeScreenshots,
+  saveFailure,
   saveRun,
   saveScreenshot,
 } from '@/lib/storage/screenshots';
@@ -22,6 +25,11 @@ export default defineBackground(() => {
     },
     loadScreenshotIndex,
     saveScreenshot,
+    saveFailure: async (tileIds, failure) => {
+      console.warn(`Tabula: ${failure.url} — ${failureText(failure)}`);
+      await saveFailure(tileIds, failure);
+    },
+    loadFailureIds,
     removeScreenshots,
     saveRun,
     now: () => Date.now(),

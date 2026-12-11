@@ -206,6 +206,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
           tileStyle={look.current.tileStyle}
           perRow={look.current.perRow}
           imageFor={(tile) => shots.imageFor(tile)}
+          problemFor={(tile) => shots.problemFor(tile)}
           onEdit={openEditForm}
           onRetake={retake}
           onDelete={(id) => store.deleteTile(id)}
@@ -223,6 +224,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
             onDelete={(id) => store.deleteTile(id)}
             onMove={(id, index) => store.moveTile(id, index)}
             imageFor={(tile) => shots.imageFor(tile)}
+            problemFor={(tile) => shots.problemFor(tile)}
           />
         {:else}
           <TileGrid
@@ -232,6 +234,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
             onRetake={retake}
             onDelete={(id) => store.deleteTile(id)}
             imageFor={(tile) => shots.imageFor(tile)}
+            problemFor={(tile) => shots.problemFor(tile)}
             onMove={(id, index) => store.moveTile(id, index)}
           />
         {/if}
