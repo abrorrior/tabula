@@ -4,11 +4,13 @@ Tabula is a Chrome extension (Manifest V3) that replaces the New Tab page with b
 
 ## Read first
 
-Internal docs live in `.local/docs/` (git-ignored, never published):
+Before working on a topic, read the matching files in `docs/`. Record new findings and decisions there, not only in chat.
 
-- Design spec (source of truth for behavior): `.local/docs/specs/2026-09-26-tabula-mvp-design.md`
-- Implementation plan: `.local/docs/plans/2026-09-26-tabula-mvp.md`
-- Current state, candidate features, accepted deviations, known issues: `.local/docs/backlog.md`
+- Decisions, one per file: `docs/decisions/NNNN-name.md` (Context, Decision, Consequences)
+- Undecided questions: `docs/open-questions.md`
+- Known issues and candidate features: `docs/backlog.md`
+
+`docs/` is public with the code: no personal data in it.
 
 ## Commands
 

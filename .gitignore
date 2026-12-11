@@ -11,4 +11,3 @@ playwright-report
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
-.local
