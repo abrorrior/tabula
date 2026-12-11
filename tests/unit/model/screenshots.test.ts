@@ -4,6 +4,7 @@ import {
   currentFailure,
   currentImage,
   failureText,
+  hidesCaptureWindow,
   isRunState,
   isScreenshot,
   isShotFailure,
@@ -137,12 +138,23 @@ describe('failureText', () => {
   const at = Date.UTC(2026, 11, 11, 12);
 
   it('says why and when, for each reason', () => {
-    const text = (reason: 'no-answer' | 'error-page' | 'no-picture' | 'too-slow') =>
+    const text = (reason: 'no-answer' | 'error-page' | 'no-picture' | 'hidden' | 'too-slow') =>
       failureText({ url: 'https://a.com', reason, at });
     expect(text('no-answer')).toBe("No screenshot (11 Dec): the site didn't answer.");
     expect(text('error-page')).toBe('No screenshot (11 Dec): Chrome showed an error page.');
     expect(text('no-picture')).toBe("No screenshot (11 Dec): Chrome couldn't take the picture.");
+    expect(text('hidden')).toBe(
+      'No screenshot (11 Dec): the screenshot window was covered or minimized.',
+    );
     expect(text('too-slow')).toBe('No screenshot (11 Dec): the page took too long.');
+  });
+});
+
+describe('hidesCaptureWindow', () => {
+  it('minimizes the capture window except on Linux, where Wayland draws no minimized window', () => {
+    expect(hidesCaptureWindow('win')).toBe(true);
+    expect(hidesCaptureWindow('mac')).toBe(true);
+    expect(hidesCaptureWindow('linux')).toBe(false);
   });
 });
 

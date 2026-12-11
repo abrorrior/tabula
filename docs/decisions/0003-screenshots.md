@@ -12,7 +12,7 @@ A tile looks best with a picture of its site. Taking one means opening the page,
 - Permissions: `scripting` and `<all_urls>` are optional and requested on first use, from the click itself (Chrome shows the prompt only during a user gesture).
 - The background script runs the queue (`src/lib/capture/run.ts`):
   - Tiles with the same address share one capture.
-  - It opens one window of 1280 × 880, then minimizes it. Chrome refuses a size on a window created minimized.
+  - It opens one window of 1280 × 880, then minimizes it, except on Linux (decision 0005). Chrome refuses a size on a window created minimized.
   - For each tile it waits for the page to load (at most 20 s) plus 1.5 s to settle; limits for pages that never load are in decision 0004.
   - It skips Chrome error pages: a page that refuses an injected script counts as failed.
   - It captures the visible tab and crops it to 800 × 500 WebP.

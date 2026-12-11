@@ -10,6 +10,7 @@ All notable changes to Tabula are listed here. Versions follow [Semantic Version
 
 ### Fixes
 
+- **Screenshots work on Linux again** — on desktops with Wayland, such as Ubuntu 26.04, every screenshot failed; the screenshot window now stays in front while it works, because Wayland does not draw hidden windows
 - **Screenshots no longer get stuck** — a site that does not answer, for example one that needs a network you are not on, now counts as failed after about 20 seconds and the run goes on; **Stop** ends a run right away
 
 ## [0.1.0] - 2026-10-04

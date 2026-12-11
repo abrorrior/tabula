@@ -12,7 +12,7 @@ export interface Screenshot {
 
 export type ShotInfo = Pick<Screenshot, 'url' | 'width'>;
 
-export type FailReason = 'no-answer' | 'error-page' | 'no-picture' | 'too-slow';
+export type FailReason = 'no-answer' | 'error-page' | 'no-picture' | 'hidden' | 'too-slow';
 
 /** Why the last capture of an address gave no picture. */
 export interface ShotFailure {
@@ -27,6 +27,7 @@ const REASONS: Record<FailReason, string> = {
   'no-answer': "the site didn't answer",
   'error-page': 'Chrome showed an error page',
   'no-picture': "Chrome couldn't take the picture",
+  hidden: 'the screenshot window was covered or minimized',
   'too-slow': 'the page took too long',
 };
 
@@ -79,6 +80,14 @@ export function orphanIds(doc: TabulaDocument, storedIds: Iterable<string>): str
 
 export function currentImage(tile: Tile, shot: Screenshot | undefined): string | null {
   return shot?.url === tile.url ? shot.image : null;
+}
+
+/**
+ * Whether the capture window can be minimized, out of the owner's way. On Linux, Chrome on
+ * Wayland draws no minimized or covered window, so there it stays in front during a run.
+ */
+export function hidesCaptureWindow(os: string): boolean {
+  return os !== 'linux';
 }
 
 export function currentFailure(tile: Tile, failure: ShotFailure | undefined): ShotFailure | null {

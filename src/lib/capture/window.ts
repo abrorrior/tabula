@@ -1,5 +1,11 @@
 import { browser } from 'wxt/browser';
-import { type CaptureResult, cropRect, SHOT_HEIGHT, SHOT_WIDTH } from '@/lib/model/screenshots';
+import {
+  type CaptureResult,
+  cropRect,
+  hidesCaptureWindow,
+  SHOT_HEIGHT,
+  SHOT_WIDTH,
+} from '@/lib/model/screenshots';
 import { blobToDataUrl, dataUrlToBlob } from './data-url';
 import type { Capturer } from './run';
 
@@ -7,6 +13,8 @@ const WINDOW_WIDTH = 1280;
 const WINDOW_HEIGHT = 880;
 const SETTLE_MS = 1500;
 const LOAD_TIMEOUT_MS = 20_000;
+/** A window Chrome does not draw never answers a capture. */
+const PICTURE_TIMEOUT_MS = 5000;
 const SCROLLBAR_CSS_PX = 16;
 const WEBP_QUALITY = 0.8;
 
@@ -26,10 +34,11 @@ export class CaptureWindow implements Capturer {
 
   async open(onClosed: () => void): Promise<void> {
     this.onClosed = onClosed;
+    const hide = hidesCaptureWindow((await browser.runtime.getPlatformInfo()).os);
     // Chrome refuses a size on a window created minimized, so create it at full size, then minimize it.
     const win = await browser.windows.create({
       url: 'about:blank',
-      focused: false,
+      focused: !hide,
       left: 0,
       top: 0,
       width: WINDOW_WIDTH,
@@ -38,7 +47,7 @@ export class CaptureWindow implements Capturer {
     if (win?.id === undefined) throw new Error('Could not open the capture window');
     this.windowId = win.id;
     browser.windows.onRemoved.addListener(this.handleRemoved);
-    await browser.windows.update(win.id, { state: 'minimized' });
+    if (hide) await browser.windows.update(win.id, { state: 'minimized' });
   }
 
   async capture(url: string, next: string | undefined): Promise<CaptureResult> {
@@ -55,7 +64,11 @@ export class CaptureWindow implements Capturer {
       await sleep(SETTLE_MS);
       if (await showsErrorPage(tabId)) return { failed: 'error-page' };
       const tab = await browser.tabs.get(tabId);
-      const png = await browser.tabs.captureVisibleTab(windowId, { format: 'png' });
+      const png = await Promise.race([
+        browser.tabs.captureVisibleTab(windowId, { format: 'png' }),
+        sleep(PICTURE_TIMEOUT_MS).then(() => null),
+      ]);
+      if (png === null) return { failed: 'hidden' };
       return { image: await shrink(png, tab.width ?? WINDOW_WIDTH) };
     } catch {
       return { failed: 'no-picture' };
