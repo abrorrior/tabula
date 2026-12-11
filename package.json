@@ -8,7 +8,7 @@
     "dev": "wxt",
     "build": "wxt build",
     "zip": "wxt zip",
-    "release": "wxt build && mkdir -p \"$HOME/Apps\" && rm -rf \"$HOME/Apps/tabula\" && cp -R .output/chrome-mv3 \"$HOME/Apps/tabula\"",
+    "install:local": "wxt build && mkdir -p \"$HOME/apps\" && rm -rf \"$HOME/apps/tabula\" && cp -R .output/chrome-mv3 \"$HOME/apps/tabula\"",
     "postinstall": "wxt prepare",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "biome check .",
