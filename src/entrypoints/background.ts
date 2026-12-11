@@ -25,6 +25,7 @@ export default defineBackground(() => {
     removeScreenshots,
     saveRun,
     now: () => Date.now(),
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   });
 
   async function handle(message: CaptureMessage): Promise<unknown> {

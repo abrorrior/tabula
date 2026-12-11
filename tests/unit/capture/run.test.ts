@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CaptureRunner, type Capturer, type RunDeps } from '@/lib/capture/run';
+import { CAPTURE_LIMIT_MS, CaptureRunner, type Capturer, type RunDeps } from '@/lib/capture/run';
 import { type RunState, type Screenshot, SHOT_WIDTH } from '@/lib/model/screenshots';
 import type { TabulaDocument } from '@/lib/model/types';
 
@@ -23,6 +23,7 @@ interface Setup {
   urls?: Map<string, string>;
   fail?: string[];
   gated?: boolean;
+  hang?: string[];
   openFails?: boolean;
   document?: TabulaDocument | null;
 }
@@ -34,6 +35,8 @@ function setup(options: Setup = {}) {
   const runs: RunState[] = [];
   const events: string[] = [];
   const gates: Array<() => void> = [];
+  const limits: Array<() => void> = [];
+  const waits: number[] = [];
   let closeWindow: () => void = () => {};
 
   const capturer: Capturer = {
@@ -44,6 +47,7 @@ function setup(options: Setup = {}) {
     },
     async capture(url, next) {
       calls.push([url, next]);
+      if (options.hang?.includes(url)) await new Promise(() => {});
       if (options.gated) await new Promise<void>((resolve) => gates.push(resolve));
       return options.fail?.includes(url) ? null : `data:image/webp;base64,${url}`;
     },
@@ -68,6 +72,10 @@ function setup(options: Setup = {}) {
       runs.push(run);
     },
     now: () => 1000,
+    wait: (ms) => {
+      waits.push(ms);
+      return new Promise<void>((resolve) => limits.push(resolve));
+    },
   };
   const capturing = async () => {
     while (gates.length === 0) await new Promise((r) => setTimeout(r, 0));
@@ -75,6 +83,10 @@ function setup(options: Setup = {}) {
   const release = async () => {
     await capturing();
     gates.shift()?.();
+  };
+  const expire = async () => {
+    while (limits.length === 0) await new Promise((r) => setTimeout(r, 0));
+    limits.shift()?.();
   };
   return {
     runner: new CaptureRunner(deps),
@@ -85,6 +97,8 @@ function setup(options: Setup = {}) {
     events,
     capturing,
     release,
+    expire,
+    waits,
     closeWindow: () => closeWindow(),
   };
 }
@@ -172,16 +186,28 @@ describe('CaptureRunner.addMissing', () => {
     await t.runner.whenIdle();
   });
 
-  it('stops after the current page and closes the window', async () => {
+  it('stops at once, drops the page being captured and closes the window', async () => {
     const t = setup({ gated: true });
     await t.runner.addMissing();
     await t.capturing();
     t.runner.stop();
-    await t.release();
     await t.runner.whenIdle();
+    await t.release();
     expect(t.calls).toHaveLength(1);
+    expect(t.saved.size).toBe(0);
     expect(t.events).toEqual(['open', 'close']);
-    expect(t.runs.at(-1)).toMatchObject({ status: 'stopped', done: 2, added: 2 });
+    expect(t.runs.at(-1)).toMatchObject({ status: 'stopped', done: 0, added: 0 });
+  });
+
+  it('gives up on a page that takes too long, counts it as failed and goes on', async () => {
+    const t = setup({ hang: ['https://a.com'] });
+    await t.runner.addMissing();
+    await t.expire();
+    await t.runner.whenIdle();
+    expect(t.waits[0]).toBe(CAPTURE_LIMIT_MS);
+    expect(t.calls.map(([url]) => url)).toEqual(['https://a.com', 'https://b.com']);
+    expect([...t.saved.keys()]).toEqual(['t2']);
+    expect(t.runs.at(-1)).toMatchObject({ status: 'finished', done: 3, added: 1, failed: 1 });
   });
 
   it('stops when the owner closes the capture window', async () => {

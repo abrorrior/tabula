@@ -184,6 +184,15 @@ export const test = base.extend<{
   site: async ({}, use) => {
     const colors = new Map<string, string>();
     const server = http.createServer((request, response) => {
+      // Like an address that needs a network the computer is not on: no answer at all.
+      if (request.url === '/silent') return;
+      if (request.url === '/endless') {
+        response.setHeader('content-type', 'text/html');
+        response.write(
+          '<!doctype html><title>Endless</title><body style="margin:0;background:#cc3333">',
+        );
+        return;
+      }
       const color = colors.get(request.url ?? '') ?? '#cc3333';
       response.setHeader('content-type', 'text/html');
       response.end(`<!doctype html><title>Test</title><body style="margin:0;background:${color}">`);

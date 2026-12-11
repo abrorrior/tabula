@@ -13,7 +13,7 @@ A tile looks best with a picture of its site. Taking one means opening the page,
 - The background script runs the queue (`src/lib/capture/run.ts`):
   - Tiles with the same address share one capture.
   - It opens one window of 1280 × 880, then minimizes it. Chrome refuses a size on a window created minimized.
-  - For each tile it waits for the page to load (at most 20 s) plus 1.5 s to settle.
+  - For each tile it waits for the page to load (at most 20 s) plus 1.5 s to settle; limits for pages that never load are in decision 0004.
   - It skips Chrome error pages: a page that refuses an injected script counts as failed.
   - It captures the visible tab and crops it to 800 × 500 WebP.
   - The next address preloads in a background tab while the current one is captured.
@@ -24,4 +24,4 @@ A tile looks best with a picture of its site. Taking one means opening the page,
 
 - Visits appear in browser history like any other.
 - Sites that need a login or a private network capture whatever they show to this browser, or fail.
-- Known issue: a page that never finishes loading freezes the run, and Stop does not help (backlog).
+- Pages that never load, and Stop during a capture: decision 0004.

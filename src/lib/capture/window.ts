@@ -49,6 +49,8 @@ export class CaptureWindow implements Capturer {
       tabId = await this.takeTab(windowId, url);
       if (next) this.preloaded = { url: next, tabId: await this.openTab(windowId, next, false) };
       await waitForLoad(tabId);
+      // The site never answered, so Chrome has no page to show or check.
+      if ((await browser.tabs.get(tabId)).pendingUrl) return null;
       await browser.tabs.update(tabId, { active: true });
       await sleep(SETTLE_MS);
       if (await showsErrorPage(tabId)) return null;
@@ -105,10 +107,18 @@ function waitForLoad(tabId: number): Promise<void> {
   });
 }
 
-/** Chrome's "site can't be reached" page and pages extensions may not touch refuse scripts. */
+/**
+ * Chrome's "site can't be reached" page and pages extensions may not touch refuse scripts.
+ * Injecting at once answers even for a page that never finishes loading; by default Chrome
+ * waits for the load, which may never come.
+ */
 async function showsErrorPage(tabId: number): Promise<boolean> {
   try {
-    await browser.scripting.executeScript({ target: { tabId }, func: () => true });
+    await browser.scripting.executeScript({
+      target: { tabId },
+      func: () => true,
+      injectImmediately: true,
+    });
     return false;
   } catch {
     return true;

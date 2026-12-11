@@ -25,7 +25,11 @@ export interface RunDeps {
   removeScreenshots(tileIds: string[]): Promise<void>;
   saveRun(run: RunState): Promise<void>;
   now(): number;
+  wait(ms: number): Promise<void>;
 }
+
+/** Longest one address may take, so a page that never answers cannot stall the run. */
+export const CAPTURE_LIMIT_MS = 45_000;
 
 export type StartResult = 'started' | 'nothing' | 'busy';
 
@@ -37,6 +41,7 @@ export class CaptureRunner {
   private run: RunState | null = null;
   private busy = false;
   private stopped = false;
+  private interrupt: (() => void) | null = null;
   private running: Promise<void> = Promise.resolve();
   private readonly titles = new Map<string, string>();
 
@@ -80,6 +85,7 @@ export class CaptureRunner {
     this.stopped = true;
     // Drop the rest of the batch now, so anything queued from here on is a retake to keep.
     this.queue = [];
+    this.interrupt?.();
   }
 
   async whenIdle(): Promise<void> {
@@ -142,8 +148,25 @@ export class CaptureRunner {
     }
   }
 
+  /** The capture's image, or null when it fails, runs out of time or the run is stopped. */
+  private async captureWithinLimit(url: string, next: string | undefined): Promise<string | null> {
+    const stopped = new Promise<null>((resolve) => {
+      this.interrupt = () => resolve(null);
+    });
+    const late = async () => {
+      await this.deps.wait(CAPTURE_LIMIT_MS);
+      return null;
+    };
+    try {
+      return await Promise.race([this.deps.capturer.capture(url, next), late(), stopped]);
+    } finally {
+      this.interrupt = null;
+    }
+  }
+
   private async captureTarget(target: CaptureTarget): Promise<void> {
-    const image = await this.deps.capturer.capture(target.url, this.queue[0]?.url);
+    const image = await this.captureWithinLimit(target.url, this.queue[0]?.url);
+    if (this.stopped) return;
     if (image) {
       await this.deps.saveScreenshot(target.tileIds, {
         url: target.url,

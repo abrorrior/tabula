@@ -52,6 +52,33 @@ test('the background captures missing tiles and skips a dead site', async ({ new
   expect(await windowCount(newTab)).toBe(1);
 });
 
+test('pages that never finish loading do not stall the run', async ({ newTab, site }) => {
+  test.setTimeout(90_000);
+  await seed(
+    newTab,
+    docWith([
+      { id: 't1', url: site.url('/silent'), title: 'Silent' },
+      { id: 't2', url: site.url('/endless'), title: 'Endless' },
+      { id: 't3', url: site.url('/red'), title: 'Red' },
+    ]),
+  );
+  await newTab.evaluate(() =>
+    (globalThis as unknown as ExtensionPage).chrome.runtime.sendMessage({
+      type: 'screenshots:add-missing',
+    }),
+  );
+  await expect
+    .poll(async () => ((await readSession(newTab, 'shots-run')) as { status?: string })?.status, {
+      // Each page gets its 20 s load wait; the silent one must not also run out the capture limit.
+      timeout: 55_000,
+    })
+    .toBe('finished');
+  expect(await readSession(newTab, 'shots-run')).toMatchObject({ done: 3, failed: 1, added: 2 });
+  expect(await shotColor(newTab, 't1')).toBeNull();
+  expect(isRed(await shotColor(newTab, 't2'))).toBe(true);
+  expect(isRed(await shotColor(newTab, 't3'))).toBe(true);
+});
+
 async function addMissing(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Add missing screenshots' }).click();
