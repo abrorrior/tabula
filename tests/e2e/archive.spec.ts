@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { docWith, expect, readStorage, seed, test } from './fixtures';
+import { docWith, expect, openGroupMenu, readStorage, seed, test } from './fixtures';
 
 const twoTiles = docWith([
   { id: 't1', url: 'https://a.example', title: 'Alpha' },
@@ -87,4 +87,58 @@ test('choosing a group closes the archive', async ({ newTab }) => {
   await newTab.getByRole('tab', { name: 'Main' }).click();
   await expect(newTab.getByRole('region', { name: 'Archive' })).toBeHidden();
   await expect(newTab.getByTestId('tile-title')).toHaveText(['Alpha', 'Beta']);
+});
+
+const twoGroups = {
+  format: 'tabula',
+  version: 2,
+  groups: [
+    { id: 'g1', name: 'Main', tiles: [{ id: 't1', url: 'https://a.example', title: 'Alpha' }] },
+    { id: 'g2', name: 'Thesis', tiles: [{ id: 't2', url: 'https://b.example', title: 'Beta' }] },
+  ],
+  archive: { groups: [], tiles: [] },
+};
+
+test('archives a group and restores it to the end of the bar', async ({ newTab }) => {
+  await seed(newTab, twoGroups);
+  await openGroupMenu(newTab, 'Thesis');
+  await newTab.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(newTab.getByRole('tab')).toHaveText(['Main']);
+  await expect(newTab.getByText('Archived group "Thesis" and 1 tile')).toBeVisible();
+
+  await openArchive(newTab, 1);
+  const archive = newTab.getByRole('region', { name: 'Archive' });
+  await expect(archive).toContainText('Beta');
+  await archive.getByRole('button', { name: 'Restore group Thesis' }).click();
+  await expect(newTab.getByRole('tab')).toHaveText(['Main', 'Thesis']);
+  await expect(archive).toContainText('Nothing archived');
+});
+
+test('Delete forever removes an archived group, with Undo', async ({ newTab }) => {
+  await seed(newTab, twoGroups);
+  await openGroupMenu(newTab, 'Thesis');
+  await newTab.getByRole('button', { name: 'Archive', exact: true }).click();
+  await openArchive(newTab, 1);
+  const archive = newTab.getByRole('region', { name: 'Archive' });
+  await archive.getByRole('button', { name: 'Delete group Thesis forever' }).click();
+  await expect(archive).toContainText('Nothing archived');
+  await newTab.getByRole('button', { name: 'Undo' }).click();
+  await expect(archive.getByRole('button', { name: 'Restore group Thesis' })).toBeVisible();
+});
+
+test('the last group cannot be archived', async ({ newTab }) => {
+  await seed(newTab, twoTiles);
+  await openGroupMenu(newTab, 'Main');
+  await expect(newTab.getByRole('button', { name: 'Archive', exact: true })).toBeDisabled();
+});
+
+test('Undo brings an archived group back to its place and opens it', async ({ newTab }) => {
+  await seed(newTab, twoGroups);
+  await newTab.getByRole('tab', { name: 'Thesis' }).click();
+  await openGroupMenu(newTab, 'Thesis');
+  await newTab.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(newTab.getByRole('tab', { selected: true })).toHaveText('Main');
+  await newTab.getByRole('button', { name: 'Undo' }).click();
+  await expect(newTab.getByRole('tab')).toHaveText(['Main', 'Thesis']);
+  await expect(newTab.getByRole('tab', { selected: true })).toHaveText('Thesis');
 });

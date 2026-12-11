@@ -1,18 +1,29 @@
 <script lang="ts">
-import { displayTitle, shortDate } from '@/lib/model/display';
+import { displayTitle, plural, shortDate } from '@/lib/model/display';
 import type { Archive, ArchivedTile, Group } from '@/lib/model/types';
 import { hostnameOf } from '@/lib/model/url';
 
 interface Props {
   archive: Archive;
   groups: Group[];
+  onRestoreGroup: (groupId: string) => void;
+  onDeleteGroup: (groupId: string) => void;
   onRestoreTile: (tileId: string, groupId?: string) => void;
   onDeleteTile: (tileId: string) => void;
   onClose: () => void;
 }
 
-let { archive, groups, onRestoreTile, onDeleteTile, onClose }: Props = $props();
+let {
+  archive,
+  groups,
+  onRestoreGroup,
+  onDeleteGroup,
+  onRestoreTile,
+  onDeleteTile,
+  onClose,
+}: Props = $props();
 
+const archivedGroups = $derived([...archive.groups].sort((a, b) => b.archivedAt - a.archivedAt));
 const tiles = $derived([...archive.tiles].sort((a, b) => b.archivedAt - a.archivedAt));
 const empty = $derived(archive.tiles.length === 0 && archive.groups.length === 0);
 
@@ -28,6 +39,41 @@ const hasOrigin = (tile: ArchivedTile) => groups.some((g) => g.id === tile.group
     <p class="text-muted">
       Nothing archived. Archive a tile or a group to put it away without deleting it.
     </p>
+  {/if}
+  {#if archivedGroups.length > 0}
+    <h3 class="mb-2 text-sm font-semibold text-muted">Groups</h3>
+    <ul class="mb-8 divide-y divide-border rounded-xl bg-surface ring-1 ring-border">
+      {#each archivedGroups as group (group.id)}
+        <li class="flex items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <span class="block truncate text-base font-medium">{group.name}</span>
+            <span class="block truncate text-sm text-muted">
+              {plural(group.tiles.length, 'tile')}
+              · {shortDate(group.archivedAt)}
+              {#if group.tiles.length > 0}
+                · {group.tiles.map((tile) => displayTitle(tile)).join(', ')}
+              {/if}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn"
+            aria-label="Restore group {group.name}"
+            onclick={() => onRestoreGroup(group.id)}
+          >
+            Restore
+          </button>
+          <button
+            type="button"
+            class="btn text-danger"
+            aria-label="Delete group {group.name} forever"
+            onclick={() => onDeleteGroup(group.id)}
+          >
+            Delete forever
+          </button>
+        </li>
+      {/each}
+    </ul>
   {/if}
   {#if tiles.length > 0}
     <h3 class="mb-2 text-sm font-semibold text-muted">Tiles</h3>

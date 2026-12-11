@@ -1,4 +1,11 @@
-import { archiveTile, deleteArchivedTile, restoreArchivedTile } from '@/lib/model/archive';
+import {
+  archiveGroup,
+  archiveTile,
+  deleteArchivedGroup,
+  deleteArchivedTile,
+  restoreArchivedGroup,
+  restoreArchivedTile,
+} from '@/lib/model/archive';
 import { displayTitle, plural } from '@/lib/model/display';
 import { summarize } from '@/lib/model/import-export';
 import {
@@ -174,6 +181,41 @@ export class TabulaStore {
     this.undo = { kind: 'group', removed, label: `Deleted group "${removed.group.name}"${tiles}` };
   }
 
+  async archiveGroup(groupId: string): Promise<void> {
+    const before = this.doc;
+    const group = before?.groups.find((g) => g.id === groupId);
+    if (!before || !group) return;
+    const next = this.run((doc) => archiveGroup(doc, groupId, Date.now()));
+    if (!next) return;
+    const index = before.groups.indexOf(group);
+    const previousActiveId = this.activeGroupId;
+    const neighbour =
+      this.activeGroup?.id === groupId
+        ? next.groups[Math.min(index, next.groups.length - 1)]
+        : undefined;
+    if (neighbour) this.activeGroupId = neighbour.id;
+    const count = group.tiles.length;
+    const tiles = count > 0 ? ` and ${plural(count, 'tile')}` : '';
+    if (!(await this.commitWithUndo(next, `Archived group "${group.name}"${tiles}`, groupId))) {
+      this.activeGroupId = previousActiveId;
+      return;
+    }
+    if (neighbour) this.selectGroup(neighbour.id);
+  }
+
+  restoreArchivedGroup(groupId: string): Promise<boolean> {
+    return this.commit(this.run((doc) => restoreArchivedGroup(doc, groupId)));
+  }
+
+  async deleteArchivedGroup(groupId: string): Promise<void> {
+    const group = this.doc?.archive.groups.find((g) => g.id === groupId);
+    if (!group) return;
+    await this.commitWithUndo(
+      this.run((doc) => deleteArchivedGroup(doc, groupId)),
+      `Deleted group "${group.name}" forever`,
+    );
+  }
+
   async replaceDocument(doc: TabulaDocument): Promise<void> {
     // Unreadable data (the recovery panel) is not something to go back to.
     const previous = this.status === 'ready' ? this.doc : null;
@@ -215,10 +257,16 @@ export class TabulaStore {
     }
   }
 
-  private async commitWithUndo(next: TabulaDocument | false, label: string): Promise<void> {
+  /** Undo reopens `groupId`, by default the group open now. */
+  private async commitWithUndo(
+    next: TabulaDocument | false,
+    label: string,
+    groupId = this.activeGroupId,
+  ): Promise<boolean> {
     const previous = this.doc;
-    if (!previous || !(await this.commit(next))) return;
-    this.undo = { kind: 'snapshot', previous, groupId: this.activeGroupId, label };
+    if (!previous || !(await this.commit(next))) return false;
+    this.undo = { kind: 'snapshot', previous, groupId, label };
+    return true;
   }
 
   private async commit(next: TabulaDocument | false): Promise<boolean> {

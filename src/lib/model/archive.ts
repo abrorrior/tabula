@@ -53,3 +53,36 @@ export function deleteArchivedTile(doc: TabulaDocument, tileId: string): TabulaD
     archive: { ...doc.archive, tiles: doc.archive.tiles.filter((t) => t.id !== tileId) },
   };
 }
+
+export function archiveGroup(doc: TabulaDocument, groupId: string, now: number): TabulaDocument {
+  if (doc.groups.length <= 1) throw new Error('Cannot archive the last group');
+  const group = doc.groups.find((g) => g.id === groupId);
+  if (!group) throw new Error(`Unknown group ${groupId}`);
+  return {
+    ...doc,
+    groups: doc.groups.filter((g) => g.id !== groupId),
+    archive: { ...doc.archive, groups: [...doc.archive.groups, { ...group, archivedAt: now }] },
+  };
+}
+
+/** Puts an archived group back at the end of the bar. */
+export function restoreArchivedGroup(doc: TabulaDocument, groupId: string): TabulaDocument {
+  const archived = doc.archive.groups.find((g) => g.id === groupId);
+  if (!archived) throw new Error(`Unknown archived group ${groupId}`);
+  const { archivedAt: _, ...group } = archived;
+  return {
+    ...doc,
+    groups: [...doc.groups, group],
+    archive: { ...doc.archive, groups: doc.archive.groups.filter((g) => g.id !== groupId) },
+  };
+}
+
+export function deleteArchivedGroup(doc: TabulaDocument, groupId: string): TabulaDocument {
+  if (!doc.archive.groups.some((g) => g.id === groupId)) {
+    throw new Error(`Unknown archived group ${groupId}`);
+  }
+  return {
+    ...doc,
+    archive: { ...doc.archive, groups: doc.archive.groups.filter((g) => g.id !== groupId) },
+  };
+}

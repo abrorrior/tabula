@@ -188,6 +188,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
           onAdd={(name) => store.addGroup(name)}
           onRename={(id, name) => store.renameGroup(id, name)}
           onDelete={(id) => store.deleteGroup(id)}
+          onArchive={(id) => store.archiveGroup(id)}
           onMove={(id, index) => store.moveGroup(id, index)}
         />
       </div>
@@ -222,6 +223,8 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
         <ArchiveView
           archive={store.doc.archive}
           groups={store.doc.groups}
+          onRestoreGroup={(id) => store.restoreArchivedGroup(id)}
+          onDeleteGroup={(id) => store.deleteArchivedGroup(id)}
           onRestoreTile={(id, groupId) => store.restoreArchivedTile(id, groupId)}
           onDeleteTile={(id) => store.deleteArchivedTile(id)}
           onClose={() => (showingArchive = false)}

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   archiveCount,
+  archiveGroup,
   archiveTile,
+  deleteArchivedGroup,
   deleteArchivedTile,
+  restoreArchivedGroup,
   restoreArchivedTile,
   tileOrigin,
 } from '@/lib/model/archive';
@@ -82,8 +85,41 @@ describe('deleteArchivedTile', () => {
   });
 });
 
+describe('archiveGroup', () => {
+  it('moves the whole group, with its tiles, into the archive', () => {
+    const doc = archiveGroup(sample(), 'g1', 9);
+    expect(doc.groups.map((g) => g.id)).toEqual(['g2']);
+    expect(doc.archive.groups).toEqual([{ ...sample().groups[0], archivedAt: 9 }]);
+    expect(parseDocument(doc)).toEqual({ ok: true, value: doc });
+    expect(archiveCount(doc)).toBe(1);
+  });
+
+  it('refuses to archive the last active group', () => {
+    const doc = archiveGroup(sample(), 'g1', 1);
+    expect(() => archiveGroup(doc, 'g2', 1)).toThrow();
+  });
+});
+
+describe('restoreArchivedGroup', () => {
+  it('puts the group back at the end of the bar', () => {
+    const doc = restoreArchivedGroup(archiveGroup(sample(), 'g1', 1), 'g1');
+    expect(doc.groups.map((g) => g.id)).toEqual(['g2', 'g1']);
+    expect(doc.groups[1]).toEqual(sample().groups[0]);
+    expect(doc.archive.groups).toEqual([]);
+  });
+});
+
+describe('deleteArchivedGroup', () => {
+  it('removes the group and its tiles for good', () => {
+    const doc = deleteArchivedGroup(archiveGroup(sample(), 'g1', 1), 'g1');
+    expect(doc.archive.groups).toEqual([]);
+    expect(doc.groups.map((g) => g.id)).toEqual(['g2']);
+  });
+});
+
 describe('screenshots of archived tiles', () => {
   it('are kept: archived tiles are not orphans', () => {
     expect(orphanIds(archiveTile(sample(), 'a', 1), ['a', 'gone'])).toEqual(['gone']);
+    expect(orphanIds(archiveGroup(sample(), 'g1', 1), ['a', 'b', 'gone'])).toEqual(['gone']);
   });
 });

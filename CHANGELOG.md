@@ -6,7 +6,7 @@ All notable changes to Tabula are listed here. Versions follow [Semantic Version
 
 ### New Features
 
-- **Archive** — put a tile away without deleting it with its new **Archive** button; **⋮ → Archive** lists archived tiles to restore or delete forever
+- **Archive** — put a tile or a whole group away without deleting it: the tile's new **Archive** button, or **Archive** in a group's menu; **⋮ → Archive** lists them to restore or delete forever
 - **Faster screenshots** — the next three pages load in the background while one is captured, so slow sites hold up the run less
 - **Why a screenshot failed** — a tile whose screenshot failed shows a small **!**; point at it to see why and when, for example "the site didn't answer"
 

@@ -16,6 +16,7 @@ interface Props {
   onAdd: (name: string) => void;
   onRename: (groupId: string, name: string) => void;
   onDelete: (groupId: string) => void;
+  onArchive: (groupId: string) => void;
   onMove: (groupId: string, toIndex: number) => void;
   dimmed?: boolean;
 }
@@ -28,6 +29,7 @@ let {
   onAdd,
   onRename,
   onDelete,
+  onArchive,
   onMove,
 }: Props = $props();
 
@@ -122,6 +124,11 @@ async function focusActiveTab(): Promise<void> {
 
 function deleteAndFocus(groupId: string): void {
   onDelete(groupId);
+  void focusActiveTab();
+}
+
+function archiveAndFocus(groupId: string): void {
+  onArchive(groupId);
   void focusActiveTab();
 }
 
@@ -299,6 +306,14 @@ function menuAction(action: (groupId: string) => void): void {
 <div bind:this={menu} id="group-menu" popover class="menu">
   <button type="button" class="menu-item" onclick={() => menuAction((id) => (renamingId = id))}>
     Rename
+  </button>
+  <button
+    type="button"
+    class="menu-item"
+    disabled={groups.length <= 1}
+    onclick={() => menuAction(archiveAndFocus)}
+  >
+    Archive
   </button>
   <button
     type="button"
