@@ -142,3 +142,16 @@ test('Undo brings an archived group back to its place and opens it', async ({ ne
   await expect(newTab.getByRole('tab')).toHaveText(['Main', 'Thesis']);
   await expect(newTab.getByRole('tab', { selected: true })).toHaveText('Thesis');
 });
+
+test('search lists archived tiles in their own section', async ({ newTab }) => {
+  await seed(newTab, twoTiles);
+  await archiveFromTile(newTab, 'Alpha');
+  await newTab.getByLabel('Search tiles').fill('alpha');
+  const inArchive = newTab.getByRole('region', { name: 'In archive' });
+  await expect(inArchive.getByRole('link', { name: /Alpha/ })).toHaveAttribute(
+    'href',
+    'https://a.example',
+  );
+  await expect(inArchive).toContainText('from Main');
+  await expect(newTab.getByText('No tiles match')).toBeHidden();
+});

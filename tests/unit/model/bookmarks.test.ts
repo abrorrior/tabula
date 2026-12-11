@@ -219,6 +219,52 @@ describe('toBookmarksHtml', () => {
     ]);
   });
 
+  it('puts the archive last, in an Archive folder: groups as subfolders, single tiles loose', () => {
+    const html = toBookmarksHtml(
+      {
+        ...doc,
+        archive: {
+          groups: [
+            {
+              id: 'ag',
+              name: 'Thesis',
+              archivedAt: 1,
+              tiles: [{ id: 'a1', url: 'https://scholar.example/', title: 'Scholar' }],
+            },
+          ],
+          tiles: [
+            {
+              id: 'a2',
+              url: 'https://jira.example/',
+              title: 'Jira',
+              groupId: 'g1',
+              groupName: 'Main',
+              archivedAt: 2,
+            },
+          ],
+        },
+      },
+      now,
+    );
+    expect(html).toContain(
+      [
+        '    <DT><H3 ADD_DATE="1791115200" LAST_MODIFIED="1791115200">Archive</H3>',
+        '    <DL><p>',
+        '        <DT><H3 ADD_DATE="1791115200" LAST_MODIFIED="1791115200">Thesis</H3>',
+        '        <DL><p>',
+        '            <DT><A HREF="https://scholar.example/" ADD_DATE="1791115200">Scholar</A>',
+        '        </DL><p>',
+        '        <DT><A HREF="https://jira.example/" ADD_DATE="1791115200">Jira</A>',
+        '    </DL><p>',
+        '</DL><p>',
+      ].join('\n'),
+    );
+  });
+
+  it('writes no Archive folder when nothing is archived', () => {
+    expect(toBookmarksHtml(doc, now)).not.toContain('>Archive</H3>');
+  });
+
   it('a file of only empty groups is refused instead of wiping the setup', () => {
     const empty: TabulaDocument = { ...doc, groups: [{ id: 'g2', name: 'Empty', tiles: [] }] };
     expect(parseBookmarksHtml(toBookmarksHtml(empty, now))).toEqual({ ok: false, error: NO_LINKS });

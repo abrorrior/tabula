@@ -1,6 +1,13 @@
 import { displayTitle } from './display';
 import { newId } from './ids';
-import { CURRENT_VERSION, FORMAT, type Group, type Result, type TabulaDocument } from './types';
+import {
+  CURRENT_VERSION,
+  FORMAT,
+  type Group,
+  type Result,
+  type TabulaDocument,
+  type Tile,
+} from './types';
 import { isHttpUrl } from './url';
 
 /** Reads and writes the bookmarks file every browser exports (the Netscape bookmark file). */
@@ -198,16 +205,26 @@ export function toBookmarksHtml(doc: TabulaDocument, now: Date): string {
     '<H1>Bookmarks</H1>',
     '<DL><p>',
   ];
+  const folder = (name: string, indent: string) => [
+    `${indent}<DT><H3 ADD_DATE="${date}" LAST_MODIFIED="${date}">${escapeHtml(name)}</H3>`,
+    `${indent}<DL><p>`,
+  ];
+  const link = (tile: Tile, indent: string) =>
+    `${indent}<DT><A HREF="${escapeHtml(tile.url)}" ADD_DATE="${date}">${escapeHtml(displayTitle(tile))}</A>`;
   for (const group of doc.groups) {
-    lines.push(
-      `    <DT><H3 ADD_DATE="${date}" LAST_MODIFIED="${date}">${escapeHtml(group.name)}</H3>`,
-      '    <DL><p>',
-    );
-    for (const tile of group.tiles) {
-      lines.push(
-        `        <DT><A HREF="${escapeHtml(tile.url)}" ADD_DATE="${date}">${escapeHtml(displayTitle(tile))}</A>`,
-      );
+    lines.push(...folder(group.name, '    '));
+    for (const tile of group.tiles) lines.push(link(tile, '        '));
+    lines.push('    </DL><p>');
+  }
+  const { archive } = doc;
+  if (archive.groups.length > 0 || archive.tiles.length > 0) {
+    lines.push(...folder('Archive', '    '));
+    for (const group of archive.groups) {
+      lines.push(...folder(group.name, '        '));
+      for (const tile of group.tiles) lines.push(link(tile, '            '));
+      lines.push('        </DL><p>');
     }
+    for (const tile of archive.tiles) lines.push(link(tile, '        '));
     lines.push('    </DL><p>');
   }
   lines.push('</DL><p>', '');

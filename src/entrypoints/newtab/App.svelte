@@ -24,7 +24,7 @@ import { bookmarksFileName, toBookmarksHtml } from '@/lib/model/bookmarks';
 import { exportFileName, toExportJson } from '@/lib/model/import-export';
 import { findTile } from '@/lib/model/operations';
 import { progressLabel } from '@/lib/model/screenshots';
-import { searchTiles } from '@/lib/model/search';
+import { searchArchive, searchTiles } from '@/lib/model/search';
 import type { TabulaDocument } from '@/lib/model/types';
 import { AppearanceStore } from '@/lib/state/appearance.svelte';
 import { ScreenshotStore } from '@/lib/state/screenshots.svelte';
@@ -45,6 +45,7 @@ let importFlow: ReturnType<typeof ImportFlow> | undefined = $state();
 let query = $state('');
 let showingArchive = $state(false);
 const hits = $derived(store.doc ? searchTiles(store.doc, query) : []);
+const archiveHits = $derived(store.doc ? searchArchive(store.doc, query) : []);
 
 function openFirstHit(): void {
   const first = hits[0];
@@ -209,6 +210,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
       {#if searching}
         <SearchResults
           {hits}
+          {archiveHits}
           query={query.trim()}
           tileStyle={look.current.tileStyle}
           perRow={look.current.perRow}

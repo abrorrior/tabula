@@ -2,11 +2,15 @@
 import PanoramaWall from '@/components/PanoramaWall.svelte';
 import TileView from '@/components/Tile.svelte';
 import type { TileStyle } from '@/lib/model/appearance';
+import { displayTitle } from '@/lib/model/display';
 import type { SearchHit } from '@/lib/model/search';
 import type { Tile } from '@/lib/model/types';
+import { hostnameOf } from '@/lib/model/url';
 
 interface Props {
   hits: SearchHit[];
+  /** Matching archived tiles, listed under the active ones. */
+  archiveHits: SearchHit[];
   query: string;
   tileStyle: TileStyle;
   perRow: number;
@@ -20,6 +24,7 @@ interface Props {
 
 let {
   hits,
+  archiveHits,
   query,
   tileStyle,
   perRow,
@@ -67,6 +72,24 @@ const groupNames = $derived(new Map(hits.map((hit) => [hit.tile.id, hit.groupNam
       </li>
     {/each}
   </ul>
-{:else}
+{:else if archiveHits.length === 0}
   <p class="mt-6 text-center text-sm text-muted">No tiles match "{query}"</p>
+{/if}
+{#if archiveHits.length > 0}
+  <section aria-label="In archive" class="mx-auto mt-10 max-w-3xl">
+    <h2 class="mb-2 text-sm font-semibold text-muted">In archive</h2>
+    <ul class="divide-y divide-border rounded-xl bg-surface ring-1 ring-border">
+      {#each archiveHits as hit (hit.tile.id)}
+        <li>
+          <a href={hit.tile.url} class="block px-4 py-3 hover:underline">
+            <span class="block truncate text-base font-medium">{displayTitle(hit.tile)}</span>
+            <span class="block truncate text-sm text-muted">
+              {hostnameOf(hit.tile.url)}
+              · from {hit.groupName}
+            </span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+  </section>
 {/if}

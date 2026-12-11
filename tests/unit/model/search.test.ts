@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchTiles } from '@/lib/model/search';
+import { searchArchive, searchTiles } from '@/lib/model/search';
 import type { TabulaDocument } from '@/lib/model/types';
 
 const doc: TabulaDocument = {
@@ -40,6 +40,46 @@ const doc: TabulaDocument = {
 };
 
 const ids = (query: string) => searchTiles(doc, query).map((hit) => hit.tile.id);
+
+describe('searchArchive', () => {
+  const withArchive: TabulaDocument = {
+    ...doc,
+    archive: {
+      groups: [
+        {
+          id: 'ag',
+          name: 'Thesis',
+          archivedAt: 1,
+          tiles: [{ id: 'scholar', url: 'https://scholar.google.com', title: 'Scholar' }],
+        },
+      ],
+      tiles: [
+        {
+          id: 'jira',
+          url: 'https://jira.work.example',
+          title: 'Jira',
+          groupId: 'g1',
+          groupName: 'Main',
+          archivedAt: 2,
+        },
+      ],
+    },
+  };
+
+  it('finds archived tiles, alone and in archived groups, named by where they came from', () => {
+    expect(searchArchive(withArchive, 'jira').map((hit) => [hit.tile.id, hit.groupName])).toEqual([
+      ['jira', 'Main'],
+    ]);
+    expect(
+      searchArchive(withArchive, 'scholar').map((hit) => [hit.tile.id, hit.groupName]),
+    ).toEqual([['scholar', 'Thesis']]);
+  });
+
+  it('keeps archived tiles out of the main results', () => {
+    expect(searchTiles(withArchive, 'jira')).toEqual([]);
+    expect(searchArchive(withArchive, '')).toEqual([]);
+  });
+});
 
 describe('searchTiles', () => {
   it('matches the title, ignoring case', () => {
