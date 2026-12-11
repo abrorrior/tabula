@@ -11,13 +11,15 @@ interface Props {
   onAdd: () => void;
   onEdit: (tileId: string) => void;
   onRetake: (tileId: string) => void;
+  onArchive: (tileId: string) => void;
   onDelete: (tileId: string) => void;
   imageFor: (tile: Tile) => string | null;
   problemFor: (tile: Tile) => string | null;
   onMove: (tileId: string, toIndex: number) => void;
 }
 
-let { group, onAdd, onEdit, onRetake, onDelete, imageFor, problemFor, onMove }: Props = $props();
+let { group, onAdd, onEdit, onRetake, onArchive, onDelete, imageFor, problemFor, onMove }: Props =
+  $props();
 
 let list: HTMLUListElement;
 
@@ -64,6 +66,7 @@ $effect(() => () => drag.cancel());
         problem={problemFor(tile)}
         onEdit={() => onEdit(tile.id)}
         onRetake={() => onRetake(tile.id)}
+        onArchive={() => onArchive(tile.id)}
         onDelete={() => onDelete(tile.id)}
       />
     </li>

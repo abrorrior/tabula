@@ -10,6 +10,7 @@ let {
   problem,
   onEdit,
   onRetake,
+  onArchive,
   onDelete,
 }: {
   tile: Tile;
@@ -18,16 +19,17 @@ let {
   problem: string | null;
   onEdit: () => void;
   onRetake: () => void;
+  onArchive: () => void;
   onDelete: () => void;
 } = $props();
 
 const title = $derived(displayTitle(tile));
 
-/** Deleting from the keyboard hands focus on, so it does not vanish with the tile. */
-function remove(event: MouseEvent): void {
+/** Deleting or archiving from the keyboard hands focus on, so it does not vanish with the tile. */
+function handOff(event: MouseEvent, action: () => void): void {
   const button = event.currentTarget as HTMLElement;
   if (button.matches(':focus-visible')) focusNeighbour(button);
-  onDelete();
+  action();
 }
 </script>
 
@@ -81,8 +83,8 @@ function remove(event: MouseEvent): void {
   <button
     type="button"
     aria-label="Delete {title}"
-    onclick={remove}
-    class="absolute top-2 right-20 grid size-8 place-items-center rounded-full bg-surface/90 text-muted opacity-0 shadow transition group-hover/tile:opacity-100 hover:text-danger focus-visible:text-danger focus-visible:opacity-100"
+    onclick={(event) => handOff(event, onDelete)}
+    class="absolute top-2 right-29 grid size-8 place-items-center rounded-full bg-surface/90 text-muted opacity-0 shadow transition group-hover/tile:opacity-100 hover:text-danger focus-visible:text-danger focus-visible:opacity-100"
   >
     <svg
       viewBox="0 0 24 24"
@@ -98,6 +100,27 @@ function remove(event: MouseEvent): void {
       <path d="M9 7V4h6v3" />
       <path d="M6 7l1 13h10l1-13" />
       <path d="M10 11v6M14 11v6" />
+    </svg>
+  </button>
+  <button
+    type="button"
+    aria-label="Archive {title}"
+    onclick={(event) => handOff(event, onArchive)}
+    class="absolute top-2 right-20 grid size-8 place-items-center rounded-full bg-surface/90 text-muted opacity-0 shadow transition group-hover/tile:opacity-100 hover:text-fg focus-visible:opacity-100"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      class="size-4"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="4" rx="1" />
+      <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" />
+      <path d="M10 12h4" />
     </svg>
   </button>
   <button

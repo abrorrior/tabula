@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
+import ArchiveView from '@/components/ArchiveView.svelte';
 import BackgroundEffect from '@/components/BackgroundEffect.svelte';
 import GroupTabs from '@/components/GroupTabs.svelte';
 import ImportFlow from '@/components/ImportFlow.svelte';
@@ -18,6 +19,7 @@ import {
   stopScreenshots,
 } from '@/lib/capture/messages';
 import { runningEffect } from '@/lib/model/appearance';
+import { archiveCount } from '@/lib/model/archive';
 import { bookmarksFileName, toBookmarksHtml } from '@/lib/model/bookmarks';
 import { exportFileName, toExportJson } from '@/lib/model/import-export';
 import { findTile } from '@/lib/model/operations';
@@ -41,6 +43,7 @@ let form = $state.raw<FormState | null>(null);
 let opener: Element | null = null;
 let importFlow: ReturnType<typeof ImportFlow> | undefined = $state();
 let query = $state('');
+let showingArchive = $state(false);
 const hits = $derived(store.doc ? searchTiles(store.doc, query) : []);
 
 function openFirstHit(): void {
@@ -85,6 +88,7 @@ async function retake(tileId: string): Promise<void> {
 
 function selectGroup(groupId: string): void {
   query = '';
+  showingArchive = false;
   store.selectGroup(groupId);
 }
 
@@ -179,7 +183,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
         <GroupTabs
           groups={store.doc.groups}
           activeId={store.activeGroup?.id ?? null}
-          dimmed={searching}
+          dimmed={searching || showingArchive}
           onSelect={selectGroup}
           onAdd={(name) => store.addGroup(name)}
           onRename={(id, name) => store.renameGroup(id, name)}
@@ -192,6 +196,8 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
       </div>
       <SettingsMenu
         {look}
+        archiveCount={archiveCount(store.doc)}
+        onOpenArchive={() => (showingArchive = true)}
         onAddScreenshots={addScreenshots}
         onExportBackup={exportBackup}
         onExportBookmarks={exportBookmarks}
@@ -209,7 +215,16 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
           problemFor={(tile) => shots.problemFor(tile)}
           onEdit={openEditForm}
           onRetake={retake}
+          onArchive={(id) => store.archiveTile(id)}
           onDelete={(id) => store.deleteTile(id)}
+        />
+      {:else if showingArchive}
+        <ArchiveView
+          archive={store.doc.archive}
+          groups={store.doc.groups}
+          onRestoreTile={(id, groupId) => store.restoreArchivedTile(id, groupId)}
+          onDeleteTile={(id) => store.deleteArchivedTile(id)}
+          onClose={() => (showingArchive = false)}
         />
       {:else if store.activeGroup}
         {#if look.current.tileStyle === 'panorama'}
@@ -221,6 +236,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
             onAdd={openAddForm}
             onEdit={openEditForm}
             onRetake={retake}
+            onArchive={(id) => store.archiveTile(id)}
             onDelete={(id) => store.deleteTile(id)}
             onMove={(id, index) => store.moveTile(id, index)}
             imageFor={(tile) => shots.imageFor(tile)}
@@ -232,6 +248,7 @@ function replaceDocument(doc: TabulaDocument): Promise<void> {
             onAdd={openAddForm}
             onEdit={openEditForm}
             onRetake={retake}
+            onArchive={(id) => store.archiveTile(id)}
             onDelete={(id) => store.deleteTile(id)}
             imageFor={(tile) => shots.imageFor(tile)}
             problemFor={(tile) => shots.problemFor(tile)}

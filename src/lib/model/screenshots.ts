@@ -1,4 +1,4 @@
-import { plural } from './display';
+import { plural, shortDate } from './display';
 import type { TabulaDocument, Tile } from './types';
 import { isRecord } from './validate';
 
@@ -73,8 +73,13 @@ export function missingTargets(
   return [...byUrl.values()];
 }
 
+/** Stored ids no tile has, active or archived: archived tiles keep their pictures. */
 export function orphanIds(doc: TabulaDocument, storedIds: Iterable<string>): string[] {
-  const live = new Set(doc.groups.flatMap((g) => g.tiles.map((t) => t.id)));
+  const groups = [...doc.groups, ...doc.archive.groups];
+  const live = new Set([
+    ...groups.flatMap((g) => g.tiles.map((t) => t.id)),
+    ...doc.archive.tiles.map((t) => t.id),
+  ]);
   return [...storedIds].filter((id) => !live.has(id));
 }
 
@@ -95,8 +100,7 @@ export function currentFailure(tile: Tile, failure: ShotFailure | undefined): Sh
 }
 
 export function failureText(failure: ShotFailure): string {
-  const day = new Date(failure.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  return `No screenshot (${day}): ${REASONS[failure.reason]}.`;
+  return `No screenshot (${shortDate(failure.at)}): ${REASONS[failure.reason]}.`;
 }
 
 export function cropRect(width: number, height: number, scrollbar: number): CropRect {

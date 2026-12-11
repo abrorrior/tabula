@@ -24,6 +24,7 @@ interface Props {
   problemFor: (tile: Tile) => string | null;
   onEdit: (tileId: string) => void;
   onRetake: (tileId: string) => void;
+  onArchive: (tileId: string) => void;
   onDelete: (tileId: string) => void;
   /** Group view only: "+" boxes fill the rest of the last row. */
   onAdd?: () => void;
@@ -42,6 +43,7 @@ let {
   problemFor,
   onEdit,
   onRetake,
+  onArchive,
   onDelete,
   onAdd,
   onMove,
@@ -250,6 +252,7 @@ $effect(() => () => drag.cancel());
         problem={problemFor(tile)}
         onEdit={() => onEdit(tile.id)}
         onRetake={() => onRetake(tile.id)}
+        onArchive={() => onArchive(tile.id)}
         onDelete={() => onDelete(tile.id)}
       />
       {#if groupOf}

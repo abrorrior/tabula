@@ -1,8 +1,10 @@
+import { archiveTile, deleteArchivedTile, restoreArchivedTile } from '@/lib/model/archive';
 import { displayTitle, plural } from '@/lib/model/display';
 import { summarize } from '@/lib/model/import-export';
 import {
   addGroup,
   addTile,
+  findTile,
   moveGroup,
   moveTile,
   type RemovedGroup,
@@ -28,7 +30,9 @@ import {
 export type Undo =
   | { kind: 'tile'; removed: TileLocation; label: string }
   | { kind: 'group'; removed: RemovedGroup; label: string }
-  | { kind: 'replace'; previous: TabulaDocument; groupId: string | null; label: string };
+  | { kind: 'replace'; previous: TabulaDocument; groupId: string | null; label: string }
+  /** Undo puts back the whole document as it was before the action. */
+  | { kind: 'snapshot'; previous: TabulaDocument; groupId: string | null; label: string };
 
 export class TabulaStore {
   status = $state<'loading' | 'ready' | 'invalid'>('loading');
@@ -92,11 +96,33 @@ export class TabulaStore {
     this.undo = { kind: 'tile', removed, label: `Deleted "${displayTitle(removed.tile)}"` };
   }
 
+  async archiveTile(tileId: string): Promise<void> {
+    const location = this.doc ? findTile(this.doc, tileId) : undefined;
+    if (!location) return;
+    await this.commitWithUndo(
+      this.run((doc) => archiveTile(doc, tileId, Date.now())),
+      `Archived "${displayTitle(location.tile)}"`,
+    );
+  }
+
+  restoreArchivedTile(tileId: string, groupId?: string): Promise<boolean> {
+    return this.commit(this.run((doc) => restoreArchivedTile(doc, tileId, groupId)));
+  }
+
+  async deleteArchivedTile(tileId: string): Promise<void> {
+    const tile = this.doc?.archive.tiles.find((t) => t.id === tileId);
+    if (!tile) return;
+    await this.commitWithUndo(
+      this.run((doc) => deleteArchivedTile(doc, tileId)),
+      `Deleted "${displayTitle(tile)}" forever`,
+    );
+  }
+
   async undoLast(): Promise<void> {
     const undo = this.undo;
     if (!undo) return;
     this.undo = null;
-    if (undo.kind === 'replace') {
+    if (undo.kind === 'replace' || undo.kind === 'snapshot') {
       if (!(await this.commit(undo.previous))) return;
       const groups = undo.previous.groups;
       const shown = groups.some((g) => g.id === undo.groupId) ? undo.groupId : groups[0]?.id;
@@ -187,6 +213,12 @@ export class TabulaStore {
       this.notice = 'That item no longer exists.';
       return false;
     }
+  }
+
+  private async commitWithUndo(next: TabulaDocument | false, label: string): Promise<void> {
+    const previous = this.doc;
+    if (!previous || !(await this.commit(next))) return;
+    this.undo = { kind: 'snapshot', previous, groupId: this.activeGroupId, label };
   }
 
   private async commit(next: TabulaDocument | false): Promise<boolean> {

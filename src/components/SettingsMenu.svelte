@@ -5,12 +5,16 @@ import type { AppearanceStore } from '@/lib/state/appearance.svelte';
 
 let {
   look,
+  archiveCount,
+  onOpenArchive,
   onAddScreenshots,
   onExportBackup,
   onExportBookmarks,
   onImport,
 }: {
   look: AppearanceStore;
+  archiveCount: number;
+  onOpenArchive: () => void;
   onAddScreenshots: () => void;
   onExportBackup: () => void;
   onExportBookmarks: () => void;
@@ -51,6 +55,9 @@ function run(action: () => void): void {
   <ThemeSwitch />
   <button type="button" class="menu-item" onclick={() => run(() => appearance?.open(button))}>
     Appearance
+  </button>
+  <button type="button" class="menu-item" onclick={() => run(onOpenArchive)}>
+    Archive ({archiveCount})
   </button>
   <button type="button" class="menu-item" onclick={() => run(onAddScreenshots)}>
     Add missing screenshots

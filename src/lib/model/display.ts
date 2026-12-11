@@ -21,3 +21,8 @@ export function placeholderHue(url: string): number {
   }
   return (hash >>> 0) % 360;
 }
+
+/** A day as "11 Dec", the same in every locale. */
+export function shortDate(at: number): string {
+  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
