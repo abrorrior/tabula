@@ -8,4 +8,4 @@ Known issues and candidate features. Remove an item once done; record the decisi
 
 ## Candidate features
 
-None recorded yet; the list from 0.1.0 was lost with the old design docs.
+- **Suggest archiving unused tiles:** offer to archive tiles not opened in, say, 90 days. Needs Tabula to count tile clicks, locally only. Builds on the archive (decision 0006). Proposed 2026-12-11.
