@@ -25,4 +25,4 @@ Removing Tabula from Chrome deletes everything it stored.
 
 ## Contact
 
-Questions: [open an issue](https://github.com/abrormaksudov/tabula/issues).
+Questions: [open an issue](https://github.com/abrorrior/tabula/issues).
