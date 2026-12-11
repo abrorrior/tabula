@@ -168,7 +168,10 @@ export function parseBookmarksHtml(html: string): Result<BookmarksImport> {
   if (groups.length === 0) return { ok: false, error: NO_LINKS };
   return {
     ok: true,
-    value: { doc: { format: FORMAT, version: CURRENT_VERSION, groups }, skipped },
+    value: {
+      doc: { format: FORMAT, version: CURRENT_VERSION, groups, archive: { groups: [], tiles: [] } },
+      skipped,
+    },
   };
 }
 

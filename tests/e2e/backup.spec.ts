@@ -12,7 +12,8 @@ test('exports a small, readable backup file', async ({ newTab }) => {
   const text = readFileSync(await download.path(), 'utf8');
   const file = JSON.parse(text);
   expect(file.format).toBe('tabula');
-  expect(file.version).toBe(1);
+  expect(file.version).toBe(2);
+  expect(file.archive).toEqual({ groups: [], tiles: [] });
   expect(file.groups).toEqual((sample as { groups: unknown }).groups);
   expect(text).toContain('\n  "groups": [');
 });

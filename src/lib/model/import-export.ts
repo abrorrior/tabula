@@ -29,6 +29,22 @@ export function toExportJson(doc: TabulaDocument, now: Date): string {
       name: g.name,
       tiles: g.tiles.map((t) => ({ id: t.id, url: t.url, title: t.title })),
     })),
+    archive: {
+      groups: doc.archive.groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        archivedAt: g.archivedAt,
+        tiles: g.tiles.map((t) => ({ id: t.id, url: t.url, title: t.title })),
+      })),
+      tiles: doc.archive.tiles.map((t) => ({
+        id: t.id,
+        url: t.url,
+        title: t.title,
+        groupId: t.groupId,
+        groupName: t.groupName,
+        archivedAt: t.archivedAt,
+      })),
+    },
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }

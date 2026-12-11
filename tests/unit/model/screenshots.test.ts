@@ -19,7 +19,8 @@ import type { TabulaDocument } from '@/lib/model/types';
 
 const doc: TabulaDocument = {
   format: 'tabula',
-  version: 1,
+  version: 2,
+  archive: { groups: [], tiles: [] },
   groups: [
     {
       id: 'g1',

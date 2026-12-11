@@ -14,7 +14,8 @@ import {
 
 const doc: TabulaDocument = {
   format: 'tabula',
-  version: 1,
+  version: 2,
+  archive: { groups: [], tiles: [] },
   groups: [
     { id: 'g1', name: 'Main', tiles: [{ id: 't1', url: 'https://github.com', title: 'GitHub' }] },
   ],
@@ -34,6 +35,12 @@ describe('loadDocument', () => {
 
   it('returns stored data', async () => {
     await browser.storage.local.set({ data: doc });
+    expect(await loadDocument()).toEqual({ status: 'ok', doc });
+  });
+
+  it('loads data saved by Tabula 0.1.0, in format version 1', async () => {
+    const { archive: _, ...saved } = { ...doc, version: 1 };
+    await browser.storage.local.set({ data: saved });
     expect(await loadDocument()).toEqual({ status: 'ok', doc });
   });
 

@@ -29,17 +29,37 @@ describe('sample fixture', () => {
 describe('toExportJson', () => {
   const now = new Date('2026-09-26T15:00:00.000Z');
 
-  it('writes format, version, exportedAt and groups, pretty-printed with 2 spaces', () => {
+  it('writes format, version, exportedAt, groups and archive, pretty-printed with 2 spaces', () => {
     const json = toExportJson(fixtureDoc(), now);
     const parsed = JSON.parse(json);
-    expect(Object.keys(parsed)).toEqual(['format', 'version', 'exportedAt', 'groups']);
+    expect(Object.keys(parsed)).toEqual(['format', 'version', 'exportedAt', 'groups', 'archive']);
     expect(parsed.exportedAt).toBe('2026-09-26T15:00:00.000Z');
-    expect(json.startsWith('{\n  "format": "tabula",\n  "version": 1,')).toBe(true);
+    expect(json.startsWith('{\n  "format": "tabula",\n  "version": 2,')).toBe(true);
     expect(json.endsWith('}\n')).toBe(true);
   });
 
   it('round-trips through import unchanged', () => {
     const doc = fixtureDoc();
+    expect(parseImportText(toExportJson(doc, now))).toEqual({ ok: true, value: doc });
+  });
+
+  it('round-trips the archive', () => {
+    const doc: TabulaDocument = {
+      ...fixtureDoc(),
+      archive: {
+        groups: [{ id: 'ag1', name: 'Old', archivedAt: 3, tiles: [] }],
+        tiles: [
+          {
+            id: 'at1',
+            url: 'https://work.example',
+            title: 'Work',
+            groupId: 'gone',
+            groupName: 'Work',
+            archivedAt: 4,
+          },
+        ],
+      },
+    };
     expect(parseImportText(toExportJson(doc, now))).toEqual({ ok: true, value: doc });
   });
 

@@ -176,7 +176,8 @@ describe('toBookmarksHtml', () => {
   const now = new Date('2026-10-04T12:00:00.000Z');
   const doc: TabulaDocument = {
     format: 'tabula',
-    version: 1,
+    version: 2,
+    archive: { groups: [], tiles: [] },
     groups: [
       {
         id: 'g1',

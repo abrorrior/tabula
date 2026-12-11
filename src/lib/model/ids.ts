@@ -10,9 +10,10 @@ export function newId(taken: ReadonlySet<string>): string {
 
 export function collectIds(doc: TabulaDocument): Set<string> {
   const ids = new Set<string>();
-  for (const group of doc.groups) {
+  for (const group of [...doc.groups, ...doc.archive.groups]) {
     ids.add(group.id);
     for (const tile of group.tiles) ids.add(tile.id);
   }
+  for (const tile of doc.archive.tiles) ids.add(tile.id);
   return ids;
 }

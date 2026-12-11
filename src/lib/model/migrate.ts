@@ -2,7 +2,10 @@ import { CURRENT_VERSION } from './types';
 
 type Step = (doc: Record<string, unknown>) => Record<string, unknown>;
 
-const steps: Record<number, Step> = {};
+const steps: Record<number, Step> = {
+  // Version 2 adds the archive (decision 0006).
+  1: (doc) => ({ ...doc, archive: { groups: [], tiles: [] } }),
+};
 
 export function migrate(
   raw: Record<string, unknown>,

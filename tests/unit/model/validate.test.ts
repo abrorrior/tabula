@@ -5,7 +5,7 @@ import { ERRORS, parseDocument } from '@/lib/model/validate';
 function validRaw() {
   return {
     format: 'tabula',
-    version: 1,
+    version: 2,
     groups: [
       {
         id: 'g1',
@@ -17,6 +17,26 @@ function validRaw() {
       },
       { id: 'g2', name: 'Empty', tiles: [] },
     ],
+    archive: {
+      groups: [
+        {
+          id: 'g3',
+          name: 'Old project',
+          archivedAt: 7,
+          tiles: [{ id: 't3', url: 'https://old.example', title: 'Old' }],
+        },
+      ],
+      tiles: [
+        {
+          id: 't4',
+          url: 'https://work.example',
+          title: 'Work',
+          groupId: 'g1',
+          groupName: 'Main',
+          archivedAt: 8,
+        },
+      ],
+    },
   };
 }
 
@@ -78,7 +98,7 @@ describe('parseDocument', () => {
   });
 
   it('rejects a newer version with a clear message', () => {
-    expect(errorOf({ ...validRaw(), version: 2 })).toBe(ERRORS.newerVersion);
+    expect(errorOf({ ...validRaw(), version: 3 })).toBe(ERRORS.newerVersion);
   });
 
   it.each([undefined, [], 'x'])('rejects groups %j', (groups) => {
@@ -125,9 +145,44 @@ describe('parseDocument', () => {
   });
 });
 
+describe('archive', () => {
+  it('imports a version-1 file with an empty archive', () => {
+    const { archive: _, ...raw } = { ...validRaw(), version: 1 };
+    const result = parseDocument(raw);
+    expect(result.ok && result.value.version).toBe(2);
+    expect(result.ok && result.value.archive).toEqual({ groups: [], tiles: [] });
+  });
+
+  it('rejects an archived tile without the group it came from', () => {
+    const raw = validRaw();
+    const { groupName: _, ...tile } = at(raw.archive.tiles, 0);
+    expect(errorOf({ ...raw, archive: { ...raw.archive, tiles: [tile] } })).toBe(
+      'The file is damaged: archived tile 1 is invalid.',
+    );
+  });
+
+  it('rejects an archived group without its date', () => {
+    const raw = validRaw();
+    const { archivedAt: _, ...group } = at(raw.archive.groups, 0);
+    expect(errorOf({ ...raw, archive: { ...raw.archive, groups: [group] } })).toBe(
+      'The file is damaged: archived group 1 is invalid.',
+    );
+  });
+
+  it('rejects an id used by both an active and an archived tile', () => {
+    const raw = validRaw();
+    at(raw.archive.tiles, 0).id = 't1';
+    expect(errorOf(raw)).toBe('The file is damaged: the id "t1" is used twice.');
+  });
+});
+
 describe('migrate', () => {
   it('returns a current-version document as is', () => {
     const raw = validRaw();
-    expect(migrate(raw, 1)).toBe(raw);
+    expect(migrate(raw, 2)).toBe(raw);
+  });
+
+  it('adds an empty archive to a version-1 document', () => {
+    expect(migrate({ groups: [] }, 1)).toEqual({ groups: [], archive: { groups: [], tiles: [] } });
   });
 });

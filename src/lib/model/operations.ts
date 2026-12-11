@@ -73,6 +73,7 @@ export function createInitialDocument(): TabulaDocument {
     format: FORMAT,
     version: CURRENT_VERSION,
     groups: [{ id: newId(new Set()), name: 'Main', tiles: [] }],
+    archive: { groups: [], tiles: [] },
   };
 }
 

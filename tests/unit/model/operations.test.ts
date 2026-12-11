@@ -19,7 +19,8 @@ import { parseDocument } from '@/lib/model/validate';
 function sample(): TabulaDocument {
   return {
     format: 'tabula',
-    version: 1,
+    version: 2,
+    archive: { groups: [], tiles: [] },
     groups: [
       {
         id: 'g1',
