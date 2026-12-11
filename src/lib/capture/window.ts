@@ -22,13 +22,14 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 export class CaptureWindow implements Capturer {
   private windowId: number | null = null;
-  private preloaded: { url: string; tabId: number } | null = null;
+  /** Background tabs loading the next addresses, by address. */
+  private preloaded = new Map<string, number>();
   private onClosed: (() => void) | null = null;
 
   private readonly handleRemoved = (windowId: number) => {
     if (windowId !== this.windowId) return;
     this.windowId = null;
-    this.preloaded = null;
+    this.preloaded = new Map();
     this.onClosed?.();
   };
 
@@ -50,13 +51,13 @@ export class CaptureWindow implements Capturer {
     if (hide) await browser.windows.update(win.id, { state: 'minimized' });
   }
 
-  async capture(url: string, next: string | undefined): Promise<CaptureResult> {
+  async capture(url: string, upcoming: string[]): Promise<CaptureResult> {
     const windowId = this.windowId;
     if (windowId === null) return { failed: 'no-picture' };
     let tabId: number | undefined;
     try {
       tabId = await this.takeTab(windowId, url);
-      if (next) this.preloaded = { url: next, tabId: await this.openTab(windowId, next, false) };
+      await this.preload(windowId, upcoming);
       await waitForLoad(tabId);
       // The site never answered, so Chrome has no page to show or check.
       if ((await browser.tabs.get(tabId)).pendingUrl) return { failed: 'no-answer' };
@@ -81,17 +82,29 @@ export class CaptureWindow implements Capturer {
     const windowId = this.windowId;
     browser.windows.onRemoved.removeListener(this.handleRemoved);
     this.windowId = null;
-    this.preloaded = null;
+    this.preloaded = new Map();
     this.onClosed = null;
     if (windowId !== null) await browser.windows.remove(windowId).catch(() => {});
   }
 
   private async takeTab(windowId: number, url: string): Promise<number> {
-    const preloaded = this.preloaded;
-    this.preloaded = null;
-    if (preloaded?.url === url) return preloaded.tabId;
-    if (preloaded) await browser.tabs.remove(preloaded.tabId).catch(() => {});
-    return this.openTab(windowId, url, true);
+    const tabId = this.preloaded.get(url);
+    if (tabId === undefined) return this.openTab(windowId, url, true);
+    this.preloaded.delete(url);
+    return tabId;
+  }
+
+  /** Keeps exactly the upcoming addresses loading: closes tabs no longer needed, opens the rest. */
+  private async preload(windowId: number, upcoming: string[]): Promise<void> {
+    for (const [url, tabId] of this.preloaded) {
+      if (upcoming.includes(url)) continue;
+      this.preloaded.delete(url);
+      await browser.tabs.remove(tabId).catch(() => {});
+    }
+    for (const url of upcoming) {
+      if (!this.preloaded.has(url))
+        this.preloaded.set(url, await this.openTab(windowId, url, false));
+    }
   }
 
   private async openTab(windowId: number, url: string, active: boolean): Promise<number> {

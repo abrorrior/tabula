@@ -35,7 +35,7 @@ interface Setup {
 }
 
 function setup(options: Setup = {}) {
-  const calls: Array<[string, string | undefined]> = [];
+  const calls: Array<[string, string[]]> = [];
   const saved = new Map<string, Screenshot>();
   const failures = new Map<string, ShotFailure>();
   const removed: string[] = [];
@@ -52,8 +52,8 @@ function setup(options: Setup = {}) {
       closeWindow = onClosed;
       if (options.openFails) throw new Error('no window');
     },
-    async capture(url, next) {
-      calls.push([url, next]);
+    async capture(url, upcoming) {
+      calls.push([url, upcoming]);
       if (options.hang?.includes(url)) await new Promise(() => {});
       if (options.gated) await new Promise<void>((resolve) => gates.push(resolve));
       return options.fail?.includes(url)
@@ -118,13 +118,13 @@ function setup(options: Setup = {}) {
 }
 
 describe('CaptureRunner.addMissing', () => {
-  it('captures each missing address once, preloading the next one, and saves it for every tile', async () => {
+  it('captures each missing address once, preloading the next ones, and saves it for every tile', async () => {
     const t = setup();
     expect(await t.runner.addMissing()).toBe('started');
     await t.runner.whenIdle();
     expect(t.calls).toEqual([
-      ['https://a.com', 'https://b.com'],
-      ['https://b.com', undefined],
+      ['https://a.com', ['https://b.com']],
+      ['https://b.com', []],
     ]);
     expect([...t.saved.keys()].sort()).toEqual(['t1', 't2', 't3']);
     expect(t.saved.get('t3')).toEqual({
@@ -150,6 +150,21 @@ describe('CaptureRunner.addMissing', () => {
       failed: 0,
       title: null,
     });
+  });
+
+  it('preloads at most three addresses ahead', async () => {
+    const tiles = ['a', 'b', 'c', 'd', 'e'].map((n) => ({
+      id: n,
+      url: `https://${n}.com`,
+      title: n,
+    }));
+    const t = setup({ document: { ...doc, groups: [{ id: 'g1', name: 'Main', tiles }] } });
+    await t.runner.addMissing();
+    await t.runner.whenIdle();
+    expect(t.calls.slice(0, 2)).toEqual([
+      ['https://a.com', ['https://b.com', 'https://c.com', 'https://d.com']],
+      ['https://b.com', ['https://c.com', 'https://d.com', 'https://e.com']],
+    ]);
   });
 
   it('skips tiles that already show their address', async () => {
@@ -271,7 +286,7 @@ describe('CaptureRunner.retake', () => {
     const t = setup({ urls: new Map([['t2', 'https://b.com']]) });
     await t.runner.retake('t2');
     await t.runner.whenIdle();
-    expect(t.calls).toEqual([['https://b.com', undefined]]);
+    expect(t.calls).toEqual([['https://b.com', []]]);
     expect([...t.saved.keys()]).toEqual(['t2']);
     expect(t.runs[0]).toMatchObject({ total: 1, title: 'B' });
     expect(t.runs.at(-1)).toMatchObject({ status: 'finished', added: 1, title: 'B' });

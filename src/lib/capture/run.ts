@@ -15,7 +15,8 @@ import type { TabulaDocument } from '@/lib/model/types';
 
 export interface Capturer {
   open(onClosed: () => void): Promise<void>;
-  capture(url: string, next: string | undefined): Promise<CaptureResult>;
+  /** `upcoming` are the next addresses, to load in the background meanwhile. */
+  capture(url: string, upcoming: string[]): Promise<CaptureResult>;
   close(): Promise<void>;
 }
 
@@ -31,6 +32,9 @@ export interface RunDeps {
   now(): number;
   wait(ms: number): Promise<void>;
 }
+
+/** How many addresses load in the background while one is captured. */
+export const PRELOAD_COUNT = 3;
 
 /** Longest one address may take, so a page that never answers cannot stall the run. */
 export const CAPTURE_LIMIT_MS = 45_000;
@@ -154,10 +158,7 @@ export class CaptureRunner {
   }
 
   /** The capture's result, or a failure when it runs out of time; null when the run is stopped. */
-  private async captureWithinLimit(
-    url: string,
-    next: string | undefined,
-  ): Promise<CaptureResult | null> {
+  private async captureWithinLimit(url: string, upcoming: string[]): Promise<CaptureResult | null> {
     const stopped = new Promise<null>((resolve) => {
       this.interrupt = () => resolve(null);
     });
@@ -166,14 +167,15 @@ export class CaptureRunner {
       return { failed: 'too-slow' };
     };
     try {
-      return await Promise.race([this.deps.capturer.capture(url, next), late(), stopped]);
+      return await Promise.race([this.deps.capturer.capture(url, upcoming), late(), stopped]);
     } finally {
       this.interrupt = null;
     }
   }
 
   private async captureTarget(target: CaptureTarget): Promise<void> {
-    const result = await this.captureWithinLimit(target.url, this.queue[0]?.url);
+    const upcoming = this.queue.slice(0, PRELOAD_COUNT).map((next) => next.url);
+    const result = await this.captureWithinLimit(target.url, upcoming);
     if (this.stopped || !result) return;
     const image = 'image' in result ? result.image : null;
     if ('image' in result) {
