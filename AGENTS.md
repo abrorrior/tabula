@@ -43,9 +43,8 @@ Before working on a topic, read the matching files in `docs/`. Record new findin
 - In `src/`, use `browser` from `wxt/browser`, never the `chrome` global.
 - Changing the export format: bump `CURRENT_VERSION` in `src/lib/model/types.ts`, add a step in `src/lib/model/migrate.ts`, and add a test that an old-version file still imports.
 - Write the failing test first, then the code.
-- Before every commit: `bun run format && bun run check`. Fix warnings at the cause instead of suppressing them.
-- Conventional commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
-- Never commit real personal data. The owner's real links live outside the repo.
+- Commits follow `.claude/rules/git.md`.
+- Fix warnings at the cause instead of suppressing them.
 - Never copy code from other extensions.
 - Each release gets a user-facing entry at the top of `CHANGELOG.md`.
 - TypeScript stays on 6.x until `svelte-check` supports 7.x.
